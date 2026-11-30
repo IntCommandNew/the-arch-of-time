@@ -47,7 +47,7 @@ The Arch of Time turns this lost history into a location-based AR quest. Welcome
 - **"Then & Now" photo** with the academy behind you, ready to share.
 - **Languages**: English by default, with Romanian support. Other languages are planned to be supported.
 
-**Status (week 9):** all the planned content is in the app except the "Then & Now" photo at the end of a completed mode, which is the last piece still to be made. After it, the work goes into improving the app: refining the 3D models, better animations, a better interface and user experience, technical improvements and extensive testing with other users.
+**Status as of week 9:** all the planned content is in the app except the "Then & Now" photo at the end of a completed mode, which is the last piece still to be made. After it, the work goes into improving the app: refining the 3D models, better animations, a better interface and user experience, support for other major languages, technical improvements and extensive testing with other users.
 
 ## Weekly progress
 

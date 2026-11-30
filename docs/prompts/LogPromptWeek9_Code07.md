@@ -7,11 +7,11 @@
 | Conversation | Code 07 |
 | Topic | Wrapping up week 9: the academy back at its real place in Iasi, the week 9 push |
 | Date | 2026-11-30 |
-| Prompts | 10 |
+| Prompts | 12 |
 
 ## Summary
 
-A new Claude Code session to wrap up week 9 (its prompts are logged as week 9; week 10 starts on 1 December). Claude Code read the local handoff file and checked the project and the Unity Editor, then put the academy back at its real place in Iasi for the In Iasi mode, and kept the academy and the right column on the ground after the user adjusted them, and added an Editor guard so the targets keep their places when that scene opens; then checked that all week 9 prompt logs match the earlier weeks, and prepared the week's screenshot and three videos for GitHub, two of them with sound, drafted the README's Week 9 section, made a new build for the phone, and committed and pushed week 9 to GitHub after a local backup.
+A new Claude Code session to wrap up week 9 (its prompts are logged as week 9; week 10 starts on 1 December). Claude Code read the local handoff file and checked the project and the Unity Editor, then put the academy back at its real place in Iasi for the In Iasi mode, and kept the academy and the right column on the ground after the user adjusted them, and added an Editor guard so the targets keep their places when that scene opens; then checked that all week 9 prompt logs match the earlier weeks, and prepared the week's screenshot and three videos for GitHub, two of them with sound, drafted the README's Week 9 section, made a new build for the phone, and committed and pushed week 9 to GitHub after a local backup, ended with a new handoff file, and pushed a last README change (the status as of week 9).
 
 ## Prompts
 
@@ -175,6 +175,36 @@ A new Claude Code session to wrap up week 9 (its prompts are logged as week 9; w
 
 **Files created or changed:** docs/prompts/LogPromptWeek9_Code07.md; the week 9 commit on GitHub
 
+### Prompt 11
+
+**Prompt:**
+
+> update the handoff file
+
+**Attachments:** None
+
+**What was done:**
+
+- Rewrote the local handoff file for the next conversation: what to read first, where the project stands after the week 9 push, the plan (the "Then & Now" photo as the last planned content, then refining and testing with other users), the git state, the working habits and what never to do; noted that prompt logs are for week 10 from 1 December.
+
+**Files created or changed:** docs/prompts/LogPromptWeek9_Code07.md; local only: docs/Handoff.md
+
+### Prompt 12
+
+**Prompt:**
+
+> in @README.md , update the status paragraph to be more of a 'status as of week N'. we will update it in the future when we push the progress for that week. also, add the suport for other major languages as something we have to do in the future for app improvement. update the handoff file, make a local backup commit, a commit for GitHub and push it.
+
+**Attachments:** README.md (referenced in the prompt)
+
+**What was done:**
+
+- Renamed the README's status paragraph to "Status as of week 9", to be updated with each week's push, and added support for other major languages to the planned improvements.
+- Recorded this prompt in its log first, then updated the local handoff file and the project's instructions (the status line is updated at every push).
+- Made a local backup of the project on a separate branch, without touching the main branch; committed the README and this log to the main branch after checking that no key or token was in them, and pushed it to GitHub.
+
+**Files created or changed:** README.md, docs/prompts/LogPromptWeek9_Code07.md; local only: docs/Handoff.md, the project's instructions
+
 ## Outputs used in the project
 
 | Output | Made in prompt | Notes |
@@ -183,4 +213,4 @@ A new Claude Code session to wrap up week 9 (its prompts are logged as week 9; w
 | Assets/_Project/Settings/CityTargets.asset | 2, 3 | The academy back in Iasi, then the academy and the right column moved by the user, on the ground |
 | Assets/_Project/Editor/CityAuthoringOriginGuard.cs | 4 | The city targets keep their places when the authoring scene opens |
 | docs/screenshots/week9_posthog_activity.png; week9_video1/2/3_github.mp4 | 6 | The week 9 screenshot and videos for the README (videos 1 and 2 with Sturdza's voice) |
-| README.md (Week 9, planned features status) | 7, 8 | The week's progress: what is new, the videos, the screenshot and the prompt logs |
+| README.md (Week 9, planned features status) | 7, 8, 12 | The week's progress: what is new, the videos, the screenshot and the prompt logs |
