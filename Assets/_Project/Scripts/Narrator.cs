@@ -82,6 +82,19 @@ public class Narrator : MonoBehaviour
     /// <summary>True when a text was paused halfway (Resume carries on from where it stopped).</summary>
     public bool IsPaused => paused;
 
+    /// <summary>
+    /// Whose line is being read now (also in the short pause after it); null when nothing is read or it is paused.
+    /// Sturdza's bust talks while it is his.
+    /// </summary>
+    public VoiceRole? CurrentRole =>
+        speaking && !paused && lineIndex >= 0 && lineIndex < queue.Count ? queue[lineIndex].Role : (VoiceRole?)null;
+
+    /// <summary>The source playing the current line's recording (for his mouth); null while none plays.</summary>
+    public AudioSource PlayingSource => part == Part.Clip && !paused ? source : null;
+
+    /// <summary>True while Android's voice reads a line without a recording (no sound to follow).</summary>
+    public bool ReadingWithEngine => part == Part.Engine && !paused;
+
     VoiceState engineState = VoiceState.Starting;
     AudioSource source;
     readonly List<NarrationLine> queue = new List<NarrationLine>();

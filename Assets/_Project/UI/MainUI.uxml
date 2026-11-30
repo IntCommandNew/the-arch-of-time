@@ -59,6 +59,15 @@
                     </ui:VisualElement>
                     <ArchEmblem name="mode-free-arch" class="arch arch--entry" />
                 </ui:Button>
+                <!-- Ask Sturdza: unlocked once one of the two quests is complete (until then disabled, and its
+                     status line says how to open it). -->
+                <ui:Button name="btn-mode-ask" class="entry">
+                    <ui:VisualElement class="entry__body">
+                        <ui:Label text="#mode.ask.name" class="entry__name" />
+                        <ui:Label text="#mode.ask.text" class="entry__text" />
+                        <ui:Label name="mode-ask-status" text="" class="entry__status" />
+                    </ui:VisualElement>
+                </ui:Button>
             </ui:VisualElement>
             <!-- The language: both names in their own language, the current one inked in. -->
             <ui:VisualElement class="langline">
@@ -66,6 +75,14 @@
                 <ui:VisualElement class="langline__options">
                     <ui:Button name="btn-language-en" text="#language.english" class="langline__option langline__option--first" />
                     <ui:Button name="btn-language-ro" text="#language.romanian" class="langline__option langline__option--last" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+            <!-- Usage data: send or don't (asked once on the card below; changed here at any time). -->
+            <ui:VisualElement class="langline langline--next">
+                <ui:Label text="#analytics.label" class="langline__label" />
+                <ui:VisualElement class="langline__options">
+                    <ui:Button name="btn-analytics-on" text="#analytics.on" class="langline__option langline__option--first" />
+                    <ui:Button name="btn-analytics-off" text="#analytics.off" class="langline__option langline__option--last" />
                 </ui:VisualElement>
             </ui:VisualElement>
         </ui:VisualElement>
@@ -143,7 +160,7 @@
                     </ui:VisualElement>
                     <ui:VisualElement class="readout__item readout__item--wide">
                         <ui:Label name="readout-front" text="-" class="readout__value" />
-                        <ui:Label text="#adjust.front" class="readout__label" />
+                        <ui:Label name="readout-front-label" text="#adjust.front" class="readout__label" />
                     </ui:VisualElement>
                     <ui:VisualElement class="readout__item">
                         <ui:Label name="readout-height" text="0.00 m" class="readout__value" />
@@ -232,6 +249,38 @@
             </ui:VisualElement>
         </ui:VisualElement>
 
+        <!-- Ask Sturdza: the bust is placed; hold to ask, or type a question. The last question and its answer
+             stand at the head of the slip (scrolling when long). While typing, the field and Cancel / Ask him
+             take the place of the asking buttons (Android shows the typed text above its keyboard). -->
+        <ui:VisualElement name="screen-ask" class="screen screen--bottom is-hidden" picking-mode="Ignore">
+            <ui:VisualElement class="slip">
+                <ui:ScrollView name="ask-answer" class="ask__answer is-hidden" mode="Vertical">
+                    <ui:Label name="ask-question" text="" class="ask__question" />
+                    <ui:Label name="ask-answer-text" text="" class="ask__text" />
+                </ui:ScrollView>
+                <ui:VisualElement name="ask-voice-row" class="ask__voice is-hidden">
+                    <ui:Label name="ask-voice-note" text="" class="ask__voice-note" />
+                    <ui:Button name="btn-ask-voice" text="#voice.turnOff" class="btn btn--quiet ask__voice-button" />
+                </ui:VisualElement>
+                <ui:Label name="ask-hint" text="" class="hint" picking-mode="Ignore" />
+                <ui:VisualElement name="ask-input-row" class="ask__input is-hidden">
+                    <ui:TextField name="ask-input" multiline="true" max-length="500" class="ask__field" />
+                    <ui:VisualElement class="ask__input-actions">
+                        <ui:Button name="btn-ask-cancel" text="#common.cancel" class="btn btn--quiet ask__cancel" />
+                        <ui:Button name="btn-ask-send" text="#ask.send" class="btn btn--primary ask__send" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
+                <ui:VisualElement name="ask-main">
+                    <ui:Button name="btn-ask-hold" text="#ask.hold" class="btn btn--primary" />
+                    <ui:VisualElement class="quiet-row">
+                        <ui:Button name="btn-ask-type" text="#ask.type" class="btn btn--quiet" />
+                        <ui:Button name="btn-ask-edit" text="#explore.edit" class="btn btn--quiet" />
+                        <ui:Button name="btn-leave-from-ask" text="#common.modes" class="btn btn--quiet" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
+            </ui:VisualElement>
+        </ui:VisualElement>
+
         <!-- In Iasi, at the spot: the camera looks for the place, then shows the academy or the piece. -->
         <ui:VisualElement name="screen-city-ar" class="screen screen--bottom is-hidden" picking-mode="Ignore">
             <ui:VisualElement class="slip">
@@ -245,6 +294,8 @@
                 </ui:VisualElement>
                 <!-- Display option: real buildings in front hide the academy, the arch and the pieces (Streetscape). -->
                 <ui:Button name="btn-city-occlusion" text="" class="btn btn--quiet btn--switch" />
+                <!-- Display option at the academy: a fake pavement and sky around it (Backdrop). -->
+                <ui:Button name="btn-city-backdrop" text="" class="btn btn--quiet btn--switch is-hidden" />
             </ui:VisualElement>
         </ui:VisualElement>
 
@@ -349,7 +400,7 @@
         <ui:VisualElement name="confirm-leave" class="screen screen--centered screen--dimmed is-hidden">
             <ui:VisualElement class="card">
                 <ui:Label text="#leave.title" class="card__title" />
-                <ui:Label text="#leave.text" class="card__text" />
+                <ui:Label name="leave-text" text="#leave.text" class="card__text" />
                 <ui:VisualElement class="card__actions">
                     <ui:Button name="btn-leave-confirm" text="#leave.confirm" class="btn btn--primary" />
                     <ui:Button name="btn-leave-cancel" text="#leave.stay" class="btn" />
@@ -364,6 +415,19 @@
                 <ui:VisualElement class="card__actions">
                     <ui:Button name="btn-start-over-confirm" text="#progress.startOver" class="btn btn--primary" />
                     <ui:Button name="btn-start-over-cancel" text="#common.cancel" class="btn" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+        </ui:VisualElement>
+
+        <!-- Usage data: asked once, over the mode page. Both answers weigh the same: neither is the main action. -->
+        <ui:VisualElement name="confirm-analytics" class="screen screen--centered screen--dimmed is-hidden">
+            <ui:VisualElement class="card">
+                <ui:Label text="#analytics.title" class="card__title" />
+                <ui:Label text="#analytics.text" class="card__text" />
+                <ui:Label text="#analytics.never" class="card__text" />
+                <ui:VisualElement class="card__actions">
+                    <ui:Button name="btn-analytics-yes" text="#analytics.yes" class="btn" />
+                    <ui:Button name="btn-analytics-no" text="#analytics.no" class="btn" />
                 </ui:VisualElement>
             </ui:VisualElement>
         </ui:VisualElement>

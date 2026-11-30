@@ -17,6 +17,8 @@ public class GroundShadow : MonoBehaviour
     [SerializeField] float sizeFactor = 3f;
     [Tooltip("Model size at scale 1 (metres): the larger footprint side of the academy model.")]
     [SerializeField] float modelSizeAtScale1 = 0.714f;
+    [Tooltip("Mihail Sturdza's bust on its pedestal at scale 1 (Ask Sturdza): its height, for its long shadow.")]
+    [SerializeField] float bustSizeAtScale1 = 1.8f;
     [Tooltip("Lift above the ground (metres), against flicker with the model's base.")]
     [SerializeField] float lift = 0.003f;
 
@@ -40,7 +42,8 @@ public class GroundShadow : MonoBehaviour
         Vector3 local = anchor.InverseTransformPoint(model.position);
         quad.localPosition = new Vector3(local.x, lift, local.z);
         quad.localRotation = Quaternion.Euler(90f, 0f, 0f); // the quad faces up
-        float size = modelSizeAtScale1 * model.localScale.x * sizeFactor;
+        bool bust = placement.Kind == PlacementController.PlacedKind.Sturdza;
+        float size = (bust ? bustSizeAtScale1 : modelSizeAtScale1) * model.localScale.x * sizeFactor;
         quad.localScale = new Vector3(size, size, 1f);
     }
 

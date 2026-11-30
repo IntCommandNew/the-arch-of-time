@@ -39,6 +39,9 @@ public class QuestFlow : MonoBehaviour
     public GameMode Mode { get; private set; } = GameMode.Free;
     public bool Active { get; private set; }
 
+    /// <summary>The finale is playing (its cards, the legacy, Sturdza's letter).</summary>
+    public bool InFinale => Active && (card == Card.Finale || card == Card.Letter);
+
     enum Card { None, Greeting, SealIntro, Secret, Riddle, Knowledge, Quiz, QuizResult, Finale, Letter }
 
     Card card;
@@ -52,6 +55,8 @@ public class QuestFlow : MonoBehaviour
 
     // Quiz
     int question;
+    float cardSince;            // usage data: when the current card opened
+    string cardName;
     int rightAnswers;
     int rightSlot;              // where the right answer is on screen
     readonly List<int> order = new List<int>(); // screen slot -> answer index in the content
@@ -228,6 +233,7 @@ public class QuestFlow : MonoBehaviour
     {
         if (Content == null) return;
         Mode = mode;
+        Analytics.Capture("progress_opened");
         narrator?.Stop();
         var stops = new ProgressStop[GameProgress.PieceCount];
         int current = GameProgress.CurrentStop(mode);
@@ -414,6 +420,7 @@ public class QuestFlow : MonoBehaviour
         ui.HideQuiz();
         card = kind;
         cardStop = stop;
+        TrackCard(kind, stop, kind == Card.Knowledge ? page : 0);
         ui.ShowSheet(kicker, title, body, pageText, primary, seal);
         RefreshVoiceButton(); // the UI may have been rebuilt since (e.g. a style re-import in the Editor)
         // The title is read once: not for the greeting, nor again on the knowledge pages after the first.
@@ -561,12 +568,34 @@ public class QuestFlow : MonoBehaviour
         CloseCards();
         ui.SetFinaleYear(null);
         GameProgress.MarkFinaleDone(Mode);
+        Analytics.Capture("quest_completed");
         archModel?.ShowProgress(animate: true); // In Iasi the arch now stays whole
         Changed?.Invoke();
     }
 
+    /// Usage data: a card opened (a knowledge page or a quiz question counts as one), with the time on the last one.
+    void TrackCard(Card kind, int stop, int index)
+    {
+        var properties = Analytics.Props("card", kind.ToString().ToLowerInvariant(), "stop", stop, "index", index);
+        if (cardName != null)
+        {
+            properties["previous_card"] = cardName;
+            properties["seconds_on_previous"] = Analytics.SecondsSince(cardSince);
+        }
+        Analytics.Capture("quest_card", properties);
+        cardName = kind.ToString().ToLowerInvariant();
+        cardSince = Time.unscaledTime;
+    }
+
     void CloseCards()
     {
+        if (cardName != null)
+        {
+            // The last card's time (a card replaced by another one is counted in TrackCard).
+            Analytics.Capture("quest_card_closed", Analytics.Props("card", cardName, "stop", cardStop,
+                "seconds", Analytics.SecondsSince(cardSince)));
+            cardName = null;
+        }
         card = Card.None;
         cardStop = -1;
         speech = null;
@@ -589,6 +618,7 @@ public class QuestFlow : MonoBehaviour
     {
         ui.HideSheet();
         card = Card.Quiz;
+        TrackCard(Card.Quiz, cardStop, question);
         var stopData = Content.stops[cardStop];
         var q = stopData.quiz[question];
         // Shuffle the answers; the content lists the right one first.
@@ -619,6 +649,8 @@ public class QuestFlow : MonoBehaviour
         var q = stopData.quiz[question];
         bool right = slot == rightSlot;
         if (right) rightAnswers++;
+        Analytics.Capture("quiz_answered", Analytics.Props("stop", cardStop, "question", question,
+            "correct", right, "seconds", Analytics.SecondsSince(cardSince)));
         string verdict = Localization.Ui(right ? "quiz.right" : "quiz.wrong");
         string feedback = verdict + " " + q.explanation.Text;
         bool last = question == stopData.quiz.Length - 1;
@@ -640,7 +672,9 @@ public class QuestFlow : MonoBehaviour
         ui.HideQuiz();
         int total = stopData.quiz.Length;
         bool perfect = rightAnswers == total;
+        Analytics.Capture("quiz_result", Analytics.Props("stop", cardStop, "right", rightAnswers, "total", total));
         card = Card.QuizResult;
+        TrackCard(Card.QuizResult, cardStop, 0);
         string body = Localization.Ui(perfect ? "quiz.perfect" : "quiz.notPerfect");
         string title = Localization.Ui("quiz.resultTitle", rightAnswers, total);
         ui.ShowSheet(stopData.chapter.Text, title, body, null,
@@ -658,6 +692,7 @@ public class QuestFlow : MonoBehaviour
             return;
         }
         narrator?.Stop();
+        Analytics.Capture("map_opened", Analytics.Props("stop", stop));
         map.Open(stop, Content.stops[stop]);
         Changed?.Invoke();
     }
@@ -666,6 +701,7 @@ public class QuestFlow : MonoBehaviour
     {
         if (!Active || Mode != GameMode.Free) return;
         GameProgress.SetScore(Mode, stop, GameProgress.ScoreAfterMisses(misses));
+        Analytics.Capture("riddle_solved", Analytics.Props("stop", stop, "misses", misses));
         Debug.Log($"[QuestFlow] Stop {stop} found on the map after {misses} misses: " +
                   $"{GameProgress.Score(Mode, stop)} points.");
         Continue(fromStory: false); // its piece appears around the user
@@ -690,6 +726,7 @@ public class QuestFlow : MonoBehaviour
         CloseCards();
         ui.HideProgress();
         pieces.Remove();
+        Analytics.Capture("quest_started_over", Analytics.Props("phase", GameProgress.Phase(Mode).ToString()));
         GameProgress.ResetAll(Mode);
         archModel?.ShowProgress(animate: true); // the pieces turn back into ghosts
         greetedThisVisit = false;

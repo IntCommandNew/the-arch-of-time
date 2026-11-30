@@ -6,7 +6,10 @@ using UnityEngine;
 /// Editor tool: bakes the contact shadow's shapes (ContactShadowShape assets, used by ContactShadow):
 /// - academy_contact_slab: the base slab's rectangle (academy_base.asset's bounds), for when the base shows;
 /// - academy_contact_footprint: the building's outside wall slice (as FootprintBaker), for when it is hidden;
-/// - arch_contact_left / _right: each pier's plinth slice (as FootprintBaker.BakeArch), in the arch's space.
+/// - arch_contact_left / _right: each pier's plinth slice (as FootprintBaker.BakeArch), in the arch's space;
+/// - sturdza_contact: the pedestal's plinth slice, in the bust's space (metres), for Ask Sturdza;
+/// - sturdza_contact_academy: the same, with a reach as wide as the arch's once the bust is scaled beside the
+///   academy (ContactShadow sets its maxDistance x the bust's scale, so the band is in the academy's units).
 /// Each texture holds the distance from the outline (0 on and inside it), so concave corners stay clean.
 ///
 /// Menu: Tools > The Arch of Time > Bake contact shadows. Re-bake after a new model iteration or base.
@@ -17,6 +20,7 @@ public static class ContactShadowBaker
     const string ArchPath = "Assets/_Project/Models/Arch/arch.fbx";
     const string AcademyFolder = "Assets/_Project/Models/Academy/";
     const string ArchFolder = "Assets/_Project/Models/Arch/";
+    const string SturdzaFolder = "Assets/_Project/Models/Sturdza/";
 
     // Model units (scale 1). The shader's band width must stay below MaxDistance.
     const float MaxDistance = 0.12f; // the panel's width slider goes up to 12 cm
@@ -57,8 +61,25 @@ public static class ContactShadowBaker
             if (pier == null) return problem;
             log.AppendLine(Write(ArchFolder + file + ".asset", new List<List<Vector2>> { Longest(pier) }));
         }
+        log.AppendLine(BakeSturdza());
         AssetDatabase.SaveAssets();
         return log.ToString();
+    }
+
+    /// <summary>Only Sturdza's two shapes (the pedestal), without touching the academy's and the arch's.</summary>
+    public static string BakeSturdza()
+    {
+        var pedestal = FootprintBaker.Slice(AssetDatabase.LoadAssetAtPath<GameObject>(FootprintBaker.SturdzaPath),
+                                            new[] { FootprintBaker.SturdzaPedestal }, FootprintBaker.SturdzaSlice,
+                                            out string problem);
+        if (pedestal == null) return problem;
+        var plinth = new List<List<Vector2>> { Longest(pedestal) };
+        float k = 1f / FootprintBaker.SturdzaBesideAcademy;
+        string result = Write(SturdzaFolder + "sturdza_contact.asset", plinth) + "\n" +
+                        Write(SturdzaFolder + "sturdza_contact_academy.asset", plinth, MaxDistance * k,
+                              PixelsPerMetre / k);
+        AssetDatabase.SaveAssets();
+        return result;
     }
 
     static List<Vector2> Longest(List<List<Vector2>> lines)
@@ -74,7 +95,10 @@ public static class ContactShadowBaker
         return best;
     }
 
-    static string Write(string path, List<List<Vector2>> loops)
+    static string Write(string path, List<List<Vector2>> loops) =>
+        Write(path, loops, MaxDistance, PixelsPerMetre);
+
+    static string Write(string path, List<List<Vector2>> loops, float maxDistance, float pixelsPerMetre)
     {
         // The outline's segments (each loop closed), and the texture's rectangle around them.
         var segments = new List<(Vector2 a, Vector2 b)>();
@@ -90,11 +114,11 @@ public static class ContactShadowBaker
                 if ((next - loop[i]).sqrMagnitude > 1e-12f) segments.Add((loop[i], next));
             }
         }
-        lo -= Vector2.one * MaxDistance;
-        hi += Vector2.one * MaxDistance;
+        lo -= Vector2.one * maxDistance;
+        hi += Vector2.one * maxDistance;
         var size = hi - lo;
-        int w = Mathf.Max(8, Mathf.CeilToInt(size.x * PixelsPerMetre));
-        int h = Mathf.Max(8, Mathf.CeilToInt(size.y * PixelsPerMetre));
+        int w = Mathf.Max(8, Mathf.CeilToInt(size.x * pixelsPerMetre));
+        int h = Mathf.Max(8, Mathf.CeilToInt(size.y * pixelsPerMetre));
 
         var pixels = new byte[w * h];
         for (int y = 0; y < h; y++)
@@ -104,7 +128,7 @@ public static class ContactShadowBaker
                 // Texel centre in the model's XZ plane (u along x, v along z).
                 var p = new Vector2(lo.x + (x + 0.5f) / w * size.x, lo.y + (y + 0.5f) / h * size.y);
                 float d = Inside(p, segments) ? 0f : Distance(p, segments);
-                pixels[y * w + x] = (byte)Mathf.RoundToInt(Mathf.Clamp01(d / MaxDistance) * 255f);
+                pixels[y * w + x] = (byte)Mathf.RoundToInt(Mathf.Clamp01(d / maxDistance) * 255f);
             }
         }
         var texture = new Texture2D(w, h, TextureFormat.R8, false, true)
@@ -127,7 +151,7 @@ public static class ContactShadowBaker
         shape.texture = texture;
         shape.min = lo;
         shape.size = size;
-        shape.maxDistance = MaxDistance;
+        shape.maxDistance = maxDistance;
         EditorUtility.SetDirty(shape);
         return $"{path}: {segments.Count} edges, {w} x {h} px, x {lo.x:F3}..{hi.x:F3}, z {lo.y:F3}..{hi.y:F3}";
     }

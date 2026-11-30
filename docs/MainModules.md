@@ -1,6 +1,6 @@
 # The Arch of Time
 
-**- An Android AR quest in which you become a student of the lost Academia Mihăileană, the forerunner of UAIC, and search the real streets of Iași for the pieces of its demolished arch, to see the academy rise again where it stood. -**
+**- An Android AR quest in which you are welcomed as a visitor to the lost Academia Mihăileană, the forerunner of UAIC, and search the real streets of Iași for the pieces of its demolished arch, to see the academy rise again where it stood. -**
 
 Team members: _Iacob David-Gabriel_
 
@@ -100,7 +100,7 @@ Each secret is a wax seal of the academy, hidden near the route. Finding the sea
 | Strada Arcu, near stop 2 | Why the street is called "Arcu": it is named after the arch |
 | Parcul Expoziției, stop 3 | The arch was handed over in 1847 without its planned inscriptions and bas-reliefs |
 | UAIC, stop 4 | Kogălniceanu's lecture of 24 November 1843, narrated |
-| All four seals found | After the finale: a narrated letter from Sturdza to "his student" and a gold Then & Now frame |
+| All four seals found | After the finale: a narrated letter from Sturdza to the visitor and a gold Then & Now frame |
 
 The tutorial seal at the start shows how secrets work. Its clue comes with the welcome, not from questions.
 
@@ -121,7 +121,7 @@ flowchart TD
     C -->|In Iasi| D[Walk to the academy's original site]
     D --> E[Geospatial localization:<br/>point the phone at the street]
     E --> F[The academy appears as in 1835,<br/>without the arch]
-    F --> G[Mihail Sturdza welcomes the new student<br/>and asks for help to build the arch]
+    F --> G[Mihail Sturdza welcomes the new visitor<br/>and asks for help to build the arch]
     G --> G1[Tutorial seal at Biserica Talpalarilor:<br/>how secrets work]
 
     G1 --> H[Riddle card for the next stop:<br/>Trei Ierarhi, Colegiul National,<br/>Parcul Expozitiei, UAIC]
@@ -166,7 +166,7 @@ flowchart TD
     C -->|Anywhere| D[Free placement mode]
     D --> E[Scan a table or the floor]
     E --> F[Place the academy,<br/>then scale and rotate it]
-    F --> G[Mihail Sturdza welcomes the new student]
+    F --> G[Mihail Sturdza welcomes the new visitor]
 
     G --> H[Riddle card]
     H --> I[Choose the place on the quest map]
@@ -218,7 +218,7 @@ flowchart TD
 
 <table>
   <tr>
-    <td><img src="storyboard/01.png" width="420"><br/><b>1. Welcome, new student.</b> At the original site, the academy appears as in 1835, without the arch, and Mihail Sturdza greets the user.</td>
+    <td><img src="storyboard/01.png" width="420"><br/><b>1. Welcome, new visitor.</b> At the original site, the academy appears as in 1835, without the arch, and Mihail Sturdza greets the user.</td>
     <td><img src="storyboard/02.png" width="420"><br/><b>2. A riddle.</b> The riddle points to the next stop of the route; the hints get more direct each time.</td>
   </tr>
   <tr>

@@ -16,11 +16,11 @@ MonoBehaviour:
   - name: Academy
     kind: 0
     piece: -1
-    latitude: 47.166074855509024
-    longitude: 27.578248154009366
+    latitude: 47.16629763460186
+    longitude: 27.577809583087245
     altitudeType: 0
     altitude: 0
-    eunRotation: {x: 0, y: 0.83388585, z: 0, w: 0.551937}
+    eunRotation: {x: -0, y: 0.8291836, z: -0, w: 0.5589765}
     scale: 35
   - name: Left column
     kind: 1
@@ -34,8 +34,8 @@ MonoBehaviour:
   - name: Right column
     kind: 1
     piece: 1
-    latitude: 47.16636711608737
-    longitude: 27.577912072285752
+    latitude: 47.16622780743432
+    longitude: 27.578455157413085
     altitudeType: 0
     altitude: 1
     eunRotation: {x: 0, y: 0, z: 0, w: 1}

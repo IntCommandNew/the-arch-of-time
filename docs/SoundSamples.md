@@ -4,6 +4,8 @@ The videos in the [weekly progress](../README.md#weekly-progress) have no sound.
 
 The voices were recorded once with AI voices made with ElevenLabs and are played by the app, line by line, as each card opens (see [AI usage](AIUsage.md)). Each sample is joined from those recordings, with the app's short pause between a card's title and its text and a one-second pause where you would tap to go on. GitHub can't play a sound file on a page, so each sample is a short video of the screen you see while you hear it. The sound files themselves are in [docs/audio](audio).
 
+**Changed on 29 November 2026:** the app now greets you as a new visitor instead of a new student, and Sturdza's letter begins "My dear visitor" ("Dragul meu vizitator"), recorded again with the same voice. The week 8 samples below are kept as they were made that week, for the record: their letter still begins "My dear student" ("Dragul meu student"), and the greeting's screen still says "Welcome, new student".
+
 ## Week 8
 
 ### Prince Mihail Sturdza: the greeting

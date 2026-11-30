@@ -782,6 +782,11 @@ GameObject:
   - component: {fileID: 513184588}
   - component: {fileID: 513184589}
   - component: {fileID: 513184590}
+  - component: {fileID: 513184591}
+  - component: {fileID: 513184592}
+  - component: {fileID: 513184593}
+  - component: {fileID: 513184594}
+  - component: {fileID: 513184595}
   m_Layer: 0
   m_Name: App
   m_TagString: Untagged
@@ -841,9 +846,15 @@ MonoBehaviour:
   pieces: {fileID: 513184580}
   ui: {fileID: 466582595}
   quest: {fileID: 513184586}
+  askClient: {fileID: 513184591}
+  askRecorder: {fileID: 513184592}
+  askVoice: {fileID: 513184593}
+  narrator: {fileID: 513184583}
   cityTargets: {fileID: 11400000, guid: a3a9795b599597340a6ab4078de8d19f, type: 2}
   guide: {fileID: 513184582}
   cityContent: {fileID: 513184581}
+  backdrop: {fileID: 513184594}
+  askOpenInEditor: 1
   seeThroughWhileAdjusting: 1
 --- !u!114 &513184571
 MonoBehaviour:
@@ -882,6 +893,8 @@ MonoBehaviour:
   modelPrefab: {fileID: 7068540648056821514, guid: 5a062e07baa99ce46892b1ebc32252ae, type: 3}
   reticle: {fileID: 267319558}
   initialScale: 1
+  sturdzaPrefab: {fileID: 3804777919736490745, guid: f00e657a26a58e746bb8fbf83440fd6f, type: 3}
+  pedestalChild: Model/Pedestal
   groundLostDelay: 0.5
   planeLayer: ARPlanes
   fakeGroundInEditor: 1
@@ -954,6 +967,12 @@ MonoBehaviour:
   modelHalfWidth: 0.36
   nudgeStep: 0.02
   heightStep: 0.005
+  bustMinScale: 0.3
+  bustMaxScale: 1
+  bustHeight: 1.8
+  bustHalfWidth: 0.3
+  bustNudgeStep: 0.05
+  bustHeightStep: 0.02
   maxHeadingAccuracy: 25
   refreshSeconds: 0.5
 --- !u!114 &513184576
@@ -972,6 +991,7 @@ MonoBehaviour:
   shadowMaterial: {fileID: 2100000, guid: b642f71d103bbb34db3e8b755943f337, type: 2}
   sizeFactor: 3
   modelSizeAtScale1: 0.714
+  bustSizeAtScale1: 1.8
   lift: 0.003
 --- !u!114 &513184577
 MonoBehaviour:
@@ -1018,6 +1038,7 @@ MonoBehaviour:
   footprintMesh: {fileID: 4300000, guid: 7cdab51e1a1d8fe498fa86f7ba107458, type: 2}
   outlineMaterial: {fileID: 2100000, guid: d05e4eff0ecf77a4ca253616aa1cc8e7, type: 2}
   heightInModel: 0.0147
+  sturdzaFootprintMesh: {fileID: 4300000, guid: b9649800e4fc6f249b7d30aa97e8543c, type: 2}
 --- !u!114 &513184580
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1098,9 +1119,12 @@ MonoBehaviour:
   minLeaveMargin: 15
   trendStep: 3
   refreshSeconds: 0.25
+  flatTilt: 25
+  notFlatTilt: 35
   editorLatitude: 47.165
   editorLongitude: 27.579
   editorHeading: 0
+  editorFlat: 1
 --- !u!114 &513184583
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1184,9 +1208,14 @@ MonoBehaviour:
   archPrefab: {fileID: 919132149155446097, guid: 2e3f16bd43fe68f4aa30547715736100, type: 3}
   outlineMesh: {fileID: 4300000, guid: 59e1f44f2768c2d4da0b44f9df8e2a8a, type: 2}
   outlineMaterial: {fileID: 2100000, guid: d05e4eff0ecf77a4ca253616aa1cc8e7, type: 2}
+  sturdzaPrefab: {fileID: 3804777919736490745, guid: f00e657a26a58e746bb8fbf83440fd6f, type: 3}
+  sturdzaOutlineMesh: {fileID: 4300000, guid: ee58450605d3214468d629b3d2bf08cb, type: 2}
   position: {x: -0.395, y: 0, z: -0.19}
   yaw: 0
   streetLevel: 0.0147
+  sturdzaPosition: {x: -0.336, y: 0, z: -0.0168}
+  sturdzaYaw: 0
+  sturdzaScale: 0.028571429
   ghostFade: 0.72
   buildSeconds: 1.4
   buildDrop: 0.06
@@ -1229,6 +1258,8 @@ MonoBehaviour:
   footprint: {fileID: 11400000, guid: 4e62515f7c7bed84babd0aa854da3d19, type: 2}
   leftPier: {fileID: 11400000, guid: 86ec04f9c0b56fd42be0ffcc9173a0a7, type: 2}
   rightPier: {fileID: 11400000, guid: ce59708330965554b829ce61db546661, type: 2}
+  sturdzaAlone: {fileID: 11400000, guid: dae9d903738c8d049a6603984916049e, type: 2}
+  sturdzaBeside: {fileID: 11400000, guid: 62ab0e17d2e82fc4e97bef601c4ba1ec, type: 2}
   streetLevel: 0.0147
   lift: 0.0008
   liftFade: 0.03
@@ -1249,6 +1280,84 @@ MonoBehaviour:
   occluderMaterial: {fileID: 2100000, guid: 9f3ae9b82e6e67f4bb7a60d606c62230, type: 2}
   refreshSeconds: 0.5
   logSeconds: 10
+--- !u!114 &513184591
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 513184567}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 42347c6fc4a394840b07265376c02477, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::AskClient
+  settings: {fileID: 11400000, guid: f4627a5e18fa0ff439f1201db8d3a82c, type: 2}
+  timeoutSeconds: 40
+--- !u!114 &513184592
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 513184567}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fd07736709250b343aded48bf4abc3bf, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::AskRecorder
+  maxSeconds: 30
+  minSeconds: 0.5
+  preferredRate: 16000
+--- !u!114 &513184593
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 513184567}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 04900c3d6065eff4ba44806ef05e45cb, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::AskVoice
+--- !u!114 &513184594
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 513184567}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 17d00d0024638714b800bcee6c9a55b8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Backdrop
+  placement: {fileID: 513184572}
+  groundMaterial: {fileID: 2100000, guid: 518a828fa0660294d82565313f4af77b, type: 2}
+  skyMaterial: {fileID: 2100000, guid: 2178d7a0c847ce94c931d1b565f136ce, type: 2}
+  contentMinXZ: {x: -0.555, y: -0.307}
+  contentMaxXZ: {x: 0.357, y: 0.307}
+  streetLevel: 0.0147
+  margin: 10
+  wallHeight: 45
+  floorDrop: 0.02
+--- !u!114 &513184595
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 513184567}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ef9e9a113f7555d4387816b36ae558fd, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::UsageAnalytics
+  settings: {fileID: 11400000, guid: 026debb031caf89478762a29e3d3fcf1, type: 2}
+  app: {fileID: 513184570}
+  guide: {fileID: 513184582}
+  cityContent: {fileID: 513184581}
 --- !u!1 &598177549
 GameObject:
   m_ObjectHideFlags: 0

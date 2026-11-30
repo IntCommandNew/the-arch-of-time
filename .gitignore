@@ -162,3 +162,16 @@ desktop.ini
 # Cesium for Unity settings: a Cesium ion token would be saved here if anyone signs in (not used)
 /Assets/CesiumSettings/
 /Assets/CesiumSettings.meta
+
+# Ask Sturdza server (server/): keep its project file; not its build output or the copied sources
+!server/**/*.csproj
+server/**/bin/
+server/**/obj/
+server/**/Sources/
+
+# Ask Sturdza: the server address and the app token (Tools > The Arch of Time > Write Ask server settings)
+Assets/_Project/Settings/AskServer.asset
+Assets/_Project/Settings/AskServer.asset.meta
+# Usage analytics: the PostHog project key (Tools > The Arch of Time > Write analytics settings)
+Assets/_Project/Settings/Analytics.asset
+Assets/_Project/Settings/Analytics.asset.meta

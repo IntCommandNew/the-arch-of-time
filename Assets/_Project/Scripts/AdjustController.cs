@@ -62,6 +62,16 @@ public class AdjustController : MonoBehaviour
     [SerializeField] float nudgeStep = 0.02f;
     [SerializeField] float heightStep = 0.005f;
 
+    [Header("Mihail Sturdza's bust (Ask Sturdza; scale 1 = life size)")]
+    [SerializeField] float bustMinScale = 0.3f;
+    [Tooltip("The largest size, also the \"Default size\" preset: life size.")]
+    [SerializeField] float bustMaxScale = 1f;
+    [Tooltip("Height of the bust on its pedestal at scale 1 (metres).")]
+    [SerializeField] float bustHeight = 1.8f;
+    [SerializeField] float bustHalfWidth = 0.3f;
+    [SerializeField] float bustNudgeStep = 0.05f;
+    [SerializeField] float bustHeightStep = 0.02f;
+
     [Header("Heading")]
     [Tooltip("Worst Geospatial heading accuracy (degrees) at which the front bearing is shown and 'Face south' works.")]
     [SerializeField] float maxHeadingAccuracy = 25f;
@@ -73,8 +83,17 @@ public class AdjustController : MonoBehaviour
 
     public bool IsActive { get; private set; }
     public float Scale => model != null ? model.localScale.x : 1f;
-    public float MinScale => minScale;
-    public float MaxScale => maxScale;
+    /// <summary>The placed model is Sturdza's bust (its own sizes; no street level).</summary>
+    bool Bust => placement != null && placement.Kind == PlacementController.PlacedKind.Sturdza;
+    public float MinScale => Bust ? bustMinScale : minScale;
+    public float MaxScale => Bust ? bustMaxScale : maxScale;
+    /// <summary>The size of "Default size": the academy's own (x1), the bust at life size.</summary>
+    public float DefaultScale => Bust ? bustMaxScale : 1f;
+    float StreetLevel => Bust ? 0f : streetLevel;
+    float ModelHeight => Bust ? bustHeight : modelHeight;
+    float ModelHalfWidth => Bust ? bustHalfWidth : modelHalfWidth;
+    float NudgeStep => Bust ? bustNudgeStep : nudgeStep;
+    float HeightStep => Bust ? bustHeightStep : heightStep;
     /// <summary>Height of the model's base above the anchor's ground, in metres.</summary>
     public float Height => model != null ? model.localPosition.y : 0f;
     public bool PlatformVisible => placement == null || placement.PlatformVisible;
@@ -99,6 +118,13 @@ public class AdjustController : MonoBehaviour
     float lastTwistAngle;
     float lastPinchDistance;
     bool waitForRelease;      // after a twist, no drag until every finger is lifted
+    bool dragCounted;         // usage data: this finger's drag was counted (it moved)
+
+    /// <summary>Usage data: one-finger drags that moved the model since Begin().</summary>
+    public int Drags { get; private set; }
+
+    /// <summary>Usage data: two-finger twists / pinches since Begin().</summary>
+    public int TwoFingerGestures { get; private set; }
 
     void OnEnable()
     {
@@ -132,6 +158,8 @@ public class AdjustController : MonoBehaviour
             startScale = model.localScale;
             startPlatformVisible = PlatformVisible;
         }
+        Drags = 0;
+        TwoFingerGestures = 0;
         ResetGestures();
         NotifyChanged();
     }
@@ -162,7 +190,7 @@ public class AdjustController : MonoBehaviour
         Vector3 right = Flat(arCamera.transform.right);
         Vector3 away = Flat(arCamera.transform.forward);
         if (away == Vector3.zero) away = Flat(arCamera.transform.up); // looking straight down
-        Vector3 world = (right * direction.x + away * direction.y) * (nudgeStep * Scale);
+        Vector3 world = (right * direction.x + away * direction.y) * (NudgeStep * Scale);
         Vector3 local = anchor.InverseTransformVector(world);
         local.y = 0f;
         model.localPosition += local;
@@ -185,7 +213,7 @@ public class AdjustController : MonoBehaviour
     {
         if (!CanEdit()) return;
         float old = Scale;
-        scale = Mathf.Clamp(scale, minScale, maxScale);
+        scale = Mathf.Clamp(scale, MinScale, MaxScale);
         if (Mathf.Approximately(scale, old)) return;
         model.localScale = Vector3.one * scale;
         var position = model.localPosition;
@@ -195,30 +223,30 @@ public class AdjustController : MonoBehaviour
     }
 
     /// <summary>Default size preset: the model's own size (x1), standing on its base where it is.</summary>
-    public void ApplyDefaultSize() => ApplyPreset(1f);
+    public void ApplyDefaultSize() => ApplyPreset(DefaultScale);
 
     /// <summary>Max size preset: the largest size (x5), standing on its base where it is.</summary>
-    public void ApplyMaxSize() => ApplyPreset(maxScale);
+    public void ApplyMaxSize() => ApplyPreset(MaxScale);
 
     void ApplyPreset(float scale)
     {
         if (!CanEdit()) return;
-        model.localScale = Vector3.one * Mathf.Clamp(scale, minScale, maxScale);
-        SetHeightValue(PlatformVisible ? 0f : -streetLevel * Scale); // base hidden: the street on the ground
+        model.localScale = Vector3.one * Mathf.Clamp(scale, MinScale, MaxScale);
+        SetHeightValue(PlatformVisible ? 0f : -StreetLevel * Scale); // base hidden: the street on the ground
     }
 
     /// <summary>Raises (+1) or lowers (-1) the model by one step.</summary>
     public void ChangeHeight(float direction)
     {
         if (!CanEdit()) return;
-        SetHeightValue(Height + Mathf.Sign(direction) * heightStep * Scale);
+        SetHeightValue(Height + Mathf.Sign(direction) * HeightStep * Scale);
     }
 
     /// <summary>Lowers the model so its street level is on the ground.</summary>
     public void PutStreetLevelOnGround()
     {
         if (!CanEdit()) return;
-        SetHeightValue(-streetLevel * Scale);
+        SetHeightValue(-StreetLevel * Scale);
     }
 
     /// <summary>Puts the underside of the base on the ground.</summary>
@@ -238,7 +266,7 @@ public class AdjustController : MonoBehaviour
         if (!CanEdit()) return;
         bool was = PlatformVisible;
         placement.SetPlatformVisible(visible);
-        if (was != visible) SetHeightValue(Height + (visible ? 1f : -1f) * streetLevel * Scale);
+        if (was != visible) SetHeightValue(Height + (visible ? 1f : -1f) * StreetLevel * Scale);
         else NotifyChanged();
     }
 
@@ -348,7 +376,13 @@ public class AdjustController : MonoBehaviour
             dragTouchId = touch.touchId;
             lastDragScreen = screen;
             dragDepth = ModelDepth();
+            dragCounted = false;
             return;
+        }
+        if (!dragCounted && screen != lastDragScreen)
+        {
+            dragCounted = true; // a tap that doesn't move isn't a drag
+            Drags++;
         }
         MoveByScreenDrag(lastDragScreen, screen, dragDepth);
         lastDragScreen = screen;
@@ -360,10 +394,10 @@ public class AdjustController : MonoBehaviour
     public float ModelDepth()
     {
         if (model == null || arCamera == null) return minDragDepth;
-        Vector3 centre = model.position + anchor.up * (0.5f * modelHeight * Scale);
+        Vector3 centre = model.position + anchor.up * (0.5f * ModelHeight * Scale);
         var cameraTransform = arCamera.transform;
         float depth = Vector3.Dot(centre - cameraTransform.position, cameraTransform.forward);
-        return Mathf.Max(minDragDepth, modelHalfWidth * Scale, depth);
+        return Mathf.Max(minDragDepth, ModelHalfWidth * Scale, depth);
     }
 
     /// <summary>
@@ -397,6 +431,7 @@ public class AdjustController : MonoBehaviour
         if (!twisting)
         {
             twisting = true;
+            TwoFingerGestures++;
             lastTwistAngle = angle;
             lastPinchDistance = distance;
             return;

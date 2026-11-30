@@ -23,7 +23,15 @@ keeps only a picture where each video was and drops the recordings. Put them bac
 2. For each row below: on that slide, select the picture or play button it replaces, **Insert > Video**
    (Google Drive tab) or **Insert > Audio**, pick the file, then drag and size it to the same place and delete
    the old picture.
-3. For the voices, in **Format options > Audio playback**, choose "Play on click".
+3. For the videos, in **Format options > Video playback**, choose "Play (on click)"; for the voices, in
+   **Format options > Audio playback**, choose "Play on click".
+4. **Share the media files**, not only the presentation: a video or recording plays only for people who can open
+   that file in Drive. In Drive, share them (or their folder) with the same people as the presentation, or
+   "Anyone with the link" as Viewer. In a shared course presentation, each team's own files need this.
+
+The fonts (Bodoni Moda, EB Garamond, Open Sans, PT Sans Narrow) are all Google Fonts, so Google Slides shows them
+as in PowerPoint. The videos and voices play from Drive: the computer used for presenting needs an internet
+connection, and a video just uploaded may need a few minutes of processing before it plays.
 
 | Slide | Where | File |
 |---|---|---|
@@ -34,6 +42,10 @@ keeps only a picture where each video was and drops the recordings. Put them bac
 | 8 | "The finale": English, Română | `slide08_voice_narrator-finale_en.mp3`, `slide08_voice_narrator-finale_ro.mp3` |
 | 9 | The phone on the left | `slide09_video_anywhere-whole-quest.mp4` |
 | 9 | The phone in the middle | `slide09_video_in-iasi-guide-and-camera.mp4` |
+
+**Changed on 29 November 2026, after the presentation:** the app now greets you as a new visitor instead of a new
+student, and Sturdza's letter begins "My dear visitor" ("Dragul meu vizitator"). The presentation and its media are
+kept as they were presented (week 8), for the record: the letter there still begins "My dear student".
 
 The videos in `media/` are the deck's versions: 592 x 1282, the phone's screen cropped from the recordings,
 without the silent sound track. For the best quality in Google Slides, the full 1080 x 1920 originals are in

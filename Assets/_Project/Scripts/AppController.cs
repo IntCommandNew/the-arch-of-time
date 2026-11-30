@@ -17,6 +17,8 @@ using UnityEngine;
 ///         ChoosingMode -> "Anywhere" -> Starting -> (Blocked) -> Scanning;
 ///         Scanning <-> Placing -> Adjusting -> ("Done") Exploring <-> ("Edit") Adjusting;
 ///         "Place again" (Adjusting) -> Scanning; "Modes" (Scanning, Placing, Exploring) -> ChoosingMode;
+///         ChoosingMode -> "Ask Sturdza" (open once a mode is complete) -> Starting -> (Blocked) -> Scanning <->
+///         Placing (the bust) -> Adjusting -> ("Done") Asking <-> ("Edit") Adjusting; "Modes" -> ChoosingMode.
 ///         SessionEnded (final) if a permission is revoked.
 /// Nothing about the placement is saved: the academy is placed again each time. Only the quest's progress is
 /// saved, separately for each mode (GameProgress). In Iasi the academy and the pieces are at fixed places
@@ -36,6 +38,7 @@ public class AppController : MonoBehaviour
         Placing,          // ground under the reticle: "Place here" is enabled
         Adjusting,        // the model is placed: move / turn / size / height
         Exploring,        // placement confirmed: the quest goes on around it; Edit
+        Asking,           // Ask Sturdza: the bust is placed; questions and answers; Edit
         SessionEnded,     // a permission was revoked: AR stopped, only "Close app" is left
     }
 
@@ -50,11 +53,26 @@ public class AppController : MonoBehaviour
     [SerializeField] ArchPieces pieces;
     [SerializeField] AppUI ui;
     [SerializeField] QuestFlow quest;
+    [Tooltip("Ask Sturdza: sends the questions to the server.")]
+    [SerializeField] AskClient askClient;
+    [Tooltip("Ask Sturdza: records the spoken questions (Hold to ask).")]
+    [SerializeField] AskRecorder askRecorder;
+    [Tooltip("Ask Sturdza: plays his spoken answers.")]
+    [SerializeField] AskVoice askVoice;
+    [Tooltip("The narrator: its voice switch is the app's (on / off everywhere).")]
+    [SerializeField] Narrator narrator;
 
     [Header("In Iasi")]
     [SerializeField] CityTargets cityTargets;
     [SerializeField] CityGuide guide;
     [SerializeField] CityContent cityContent;
+    [Tooltip("The fake ground and sky around the academy (a switch at the academy; off at every launch).")]
+    [SerializeField] Backdrop backdrop;
+
+#pragma warning disable 0414 // read only in the Editor
+    [Tooltip("Editor only: Ask Sturdza is open even before a mode is complete (for Play-mode tests).")]
+    [SerializeField] bool askOpenInEditor = true;
+#pragma warning restore 0414
 
     [Tooltip("See-through while adjusting, until the user switches it off (remembered for the session).")]
     [SerializeField] bool seeThroughWhileAdjusting = true;
@@ -65,6 +83,11 @@ public class AppController : MonoBehaviour
     bool questInCamera;          // In Iasi: QuestFlow was started for this camera visit
 
     const float PendingHintSeconds = 2.5f;
+
+    // Usage data: buttons used while adjusting, when a question was sent.
+    int adjustCommands;
+    float askSentAt;
+    string askInput;
 
     int cityTarget = -1;         // In Iasi: index in cityTargets.targets of the quest's current place
     bool cityCameraWanted;       // In Iasi: the startup gate was asked for the camera (not only location)
@@ -79,6 +102,40 @@ public class AppController : MonoBehaviour
 
     /// <summary>The mode being played.</summary>
     public GameMode Mode { get; private set; } = GameMode.Free;
+
+    /// <summary>Ask Sturdza is being played (the bust instead of the academy; no quest).</summary>
+    public bool AskMode { get; private set; }
+
+    // Ask Sturdza: what the slip shows (kept through Edit; cleared when the mode is chosen again).
+    bool askTyping;
+    string askQuestion, askAnswer, askMessage;
+    // His voice for the answer shown: its language, whether his voice speaks it, whether it was asked for, and the
+    // note under the answer (no voice for this language / not available now).
+    string askAnswerLanguage, askVoiceNote;
+    bool askAnswerHasVoice, askVoiceAsked;
+
+    /// <summary>
+    /// Ask Sturdza: what his bust does while he isn't speaking: listens while the visitor asks (types or holds to
+    /// ask), thinks while the answer or his voice is on its way.
+    /// </summary>
+    public SturdzaBust.Cue SturdzaCue =>
+        Current != State.Asking ? SturdzaBust.Cue.Quiet
+        : askTyping || (askRecorder != null && askRecorder.IsRecording) ? SturdzaBust.Cue.Listening
+        : askClient != null && (askClient.IsAsking || askClient.IsFetchingVoice) ? SturdzaBust.Cue.Thinking
+        : SturdzaBust.Cue.Quiet;
+
+    /// <summary>Ask Sturdza opens once one of the two modes is complete.</summary>
+    bool AskOpen
+    {
+        get
+        {
+#if UNITY_EDITOR
+            if (askOpenInEditor) return true;
+#endif
+            return GameProgress.Phase(GameMode.InCity) == QuestPhase.Done ||
+                   GameProgress.Phase(GameMode.Free) == QuestPhase.Done;
+        }
+    }
 
     /// <summary>Raised when the state changes (not when the same state is refreshed).</summary>
     public event Action<State> StateChanged;
@@ -98,9 +155,11 @@ public class AppController : MonoBehaviour
             placement.PlaceFailed += OnPlaceFailed;
         }
         if (adjust != null) adjust.Changed += RefreshAdjustPanel;
+        if (askRecorder != null) askRecorder.PermissionChanged += OnMicPermissionChanged;
         if (occlusion != null) occlusion.Changed += RefreshOcclusionButton;
         if (pieces != null) pieces.Changed += RefreshPlayPanels;
         if (guide != null) guide.Changed += RefreshGuide;
+        if (guide != null) guide.HeadingChanged += TurnGuideNeedle;
         if (cityContent != null) cityContent.Changed += OnCityContentChanged;
         if (quest != null)
         {
@@ -113,6 +172,14 @@ public class AppController : MonoBehaviour
             ui.LanguageChosen += OnLanguageChosen;
             ui.LanguageChanged += OnLanguageChanged;
             ui.ModeChosen += OnModeChosen;
+            ui.AskChosen += OnAskChosen;
+            ui.AskEditClicked += OnEditClicked;
+            ui.AskTypeClicked += OnAskTypeClicked;
+            ui.AskHoldStarted += OnAskHoldStarted;
+            ui.AskVoiceClicked += OnAskVoiceClicked;
+            ui.AskHoldEnded += OnAskHoldEnded;
+            ui.AskSendClicked += OnAskSendClicked;
+            ui.AskCancelInputClicked += OnAskCancelInputClicked;
             ui.OpenCameraClicked += OnOpenCameraClicked;
             ui.GuideProgressClicked += OnProgressClicked;
             ui.GuideModesClicked += OnGuideModesClicked;
@@ -134,8 +201,10 @@ public class AppController : MonoBehaviour
             ui.ExploreActionClicked += OnQuestActionClicked;
             ui.CollectPieceClicked += OnCollectClicked;
             ui.OcclusionClicked += OnOcclusionClicked;
+            ui.BackdropClicked += OnBackdropClicked;
             ui.LeaveModeClicked += OnLeaveModeClicked;
             ui.LeaveModeAnswered += OnLeaveModeAnswered;
+            ui.AnalyticsConsentChosen += OnAnalyticsConsentChosen;
         }
     }
 
@@ -153,9 +222,11 @@ public class AppController : MonoBehaviour
             placement.PlaceFailed -= OnPlaceFailed;
         }
         if (adjust != null) adjust.Changed -= RefreshAdjustPanel;
+        if (askRecorder != null) askRecorder.PermissionChanged -= OnMicPermissionChanged;
         if (occlusion != null) occlusion.Changed -= RefreshOcclusionButton;
         if (pieces != null) pieces.Changed -= RefreshPlayPanels;
         if (guide != null) guide.Changed -= RefreshGuide;
+        if (guide != null) guide.HeadingChanged -= TurnGuideNeedle;
         if (cityContent != null) cityContent.Changed -= OnCityContentChanged;
         if (quest != null)
         {
@@ -168,6 +239,14 @@ public class AppController : MonoBehaviour
             ui.LanguageChosen -= OnLanguageChosen;
             ui.LanguageChanged -= OnLanguageChanged;
             ui.ModeChosen -= OnModeChosen;
+            ui.AskChosen -= OnAskChosen;
+            ui.AskEditClicked -= OnEditClicked;
+            ui.AskTypeClicked -= OnAskTypeClicked;
+            ui.AskHoldStarted -= OnAskHoldStarted;
+            ui.AskVoiceClicked -= OnAskVoiceClicked;
+            ui.AskHoldEnded -= OnAskHoldEnded;
+            ui.AskSendClicked -= OnAskSendClicked;
+            ui.AskCancelInputClicked -= OnAskCancelInputClicked;
             ui.OpenCameraClicked -= OnOpenCameraClicked;
             ui.GuideProgressClicked -= OnProgressClicked;
             ui.GuideModesClicked -= OnGuideModesClicked;
@@ -189,8 +268,10 @@ public class AppController : MonoBehaviour
             ui.ExploreActionClicked -= OnQuestActionClicked;
             ui.CollectPieceClicked -= OnCollectClicked;
             ui.OcclusionClicked -= OnOcclusionClicked;
+            ui.BackdropClicked -= OnBackdropClicked;
             ui.LeaveModeClicked -= OnLeaveModeClicked;
             ui.LeaveModeAnswered -= OnLeaveModeAnswered;
+            ui.AnalyticsConsentChosen -= OnAnalyticsConsentChosen;
         }
     }
 
@@ -211,6 +292,9 @@ public class AppController : MonoBehaviour
 
     void Update()
     {
+        // A spoken question stops by itself at its longest length, as if released.
+        if (askRecorder != null && askRecorder.ReachedMax) OnAskHoldEnded();
+
         // A one-off explore hint ("Changes discarded") gives way to the quest's hint after a moment.
         if (pendingExploreHint != null && Time.unscaledTime >= pendingHintUntil)
         {
@@ -246,6 +330,9 @@ public class AppController : MonoBehaviour
                 RefreshOcclusionButton();
                 RefreshPlayPanels();
                 break;
+            case State.Asking:
+                RefreshAskPanel();
+                break;
         }
     }
 
@@ -253,10 +340,13 @@ public class AppController : MonoBehaviour
     void OnModeChosen(GameMode mode)
     {
         if (Current != State.ChoosingMode) return;
+        AskMode = false;
+        placement.SetKind(PlacementController.PlacedKind.Academy);
         Mode = mode;
         quest.NewVisit();
         if (archModel != null) archModel.SetMode(mode);
         occlusion.SetCityMode(mode == GameMode.InCity); // In Iasi: hidden by buildings (Streetscape)
+        if (backdrop != null) backdrop.SetAllowed(mode == GameMode.InCity);
         if (mode == GameMode.InCity)
         {
             cityCameraWanted = false;
@@ -281,10 +371,232 @@ public class AppController : MonoBehaviour
         startupGate.Begin(); // reports through OnGateStatusChanged
     }
 
+    /// Ask Sturdza: the bust is placed like the academy in "Anywhere" (scan, place, adjust), then the questions.
+    void OnAskChosen()
+    {
+        if (Current != State.ChoosingMode || !AskOpen) return;
+        AskMode = true;
+        askTyping = false;
+        askQuestion = askAnswer = askMessage = null;
+        askAnswerLanguage = askVoiceNote = null;
+        askAnswerHasVoice = askVoiceAsked = false;
+        placement.SetKind(PlacementController.PlacedKind.Sturdza);
+        occlusion.SetCityMode(false);
+        if (backdrop != null) backdrop.SetAllowed(false);
+        if (startupGate.ARStarted)
+        {
+            EnterState(State.Scanning);
+            return;
+        }
+        EnterState(State.Starting);
+        startupGate.Begin(); // camera + location, like "Anywhere" (reports through OnGateStatusChanged)
+    }
+
+    // Ask Sturdza: questions and answers
+    void OnAskTypeClicked()
+    {
+        if (Current != State.Asking || askClient == null || askClient.IsAsking) return;
+        askTyping = true;
+        askMessage = null;
+        RefreshAskPanel();
+    }
+
+    /// "Hold to ask" pressed: record (the first time, ask for the microphone instead).
+    void OnAskHoldStarted()
+    {
+        if (Current != State.Asking || askRecorder == null || askClient == null || askClient.IsAsking ||
+            askRecorder.IsRecording)
+            return;
+        askMessage = null;
+        StopAskVoice(); // he stops talking while the visitor speaks
+        if (!askRecorder.EnsurePermission())
+        {
+            askMessage = Localization.Ui(askRecorder.Permission == AskRecorder.PermissionState.Denied
+                ? "ask.micDenied" : "ask.allowMic");
+            Analytics.Capture("ask_mic_needed", Analytics.Props("denied",
+                askRecorder.Permission == AskRecorder.PermissionState.Denied));
+            RefreshAskPanel();
+            return;
+        }
+        if (!askRecorder.Begin()) askMessage = Localization.Ui("ask.failed");
+        RefreshAskPanel();
+    }
+
+    /// "Hold to ask" released: send what was said (too short = a tap: say how it works).
+    void OnAskHoldEnded()
+    {
+        if (askRecorder == null || !askRecorder.IsRecording) return;
+        byte[] wav = askRecorder.End(out float spokenSeconds);
+        if (Current != State.Asking) return;
+        if (wav == null)
+        {
+            Analytics.Capture("ask_too_short");
+            askMessage = Localization.Ui("ask.tooShort");
+            RefreshAskPanel();
+            return;
+        }
+        StopAskVoice();
+        string appLanguage = Localization.Current == Language.Romanian ? "ro" : "en";
+        TrackQuestion("spoken", Analytics.Props("seconds_spoken", Mathf.Round(spokenSeconds * 10f) / 10f));
+        askClient.AskSpoken(wav, appLanguage, (outcome, reply) => OnAskAnswered(null, outcome, reply));
+        RefreshAskPanel();
+    }
+
+    /// His voice stops (a new question, leaving the screen); the answer can be heard again only by asking again.
+    void StopAskVoice()
+    {
+        if (askClient != null) askClient.CancelSpeak();
+        if (askVoice != null) askVoice.Stop();
+        askVoiceAsked = true; // not fetched again for this answer
+    }
+
+    void OnMicPermissionChanged()
+    {
+        if (Current != State.Asking) return;
+        askMessage = Localization.Ui(askRecorder.Permission == AskRecorder.PermissionState.Granted
+            ? "ask.allowMicDone" : "ask.micDenied");
+        RefreshAskPanel();
+    }
+
+    void OnAskCancelInputClicked()
+    {
+        if (Current != State.Asking) return;
+        askTyping = false;
+        RefreshAskPanel();
+    }
+
+    void OnAskSendClicked(string text)
+    {
+        if (Current != State.Asking || askClient == null || askClient.IsAsking) return;
+        string question = (text ?? "").Trim();
+        if (question.Length == 0)
+        {
+            // Nothing typed, or only spaces: say so; the field stays open.
+            askMessage = Localization.Ui("ask.empty");
+            RefreshAskPanel();
+            return;
+        }
+        askTyping = false;
+        askMessage = null;
+        StopAskVoice(); // a new question: his voice for the last answer stops
+        string appLanguage = Localization.Current == Language.Romanian ? "ro" : "en";
+        TrackQuestion("typed", Analytics.Props("characters", question.Length)); // its length, never its text
+        askClient.Ask(question, appLanguage, (outcome, reply) => OnAskAnswered(question, outcome, reply));
+        RefreshAskPanel();
+    }
+
+    /// Usage data: a question was sent (how, never what).
+    void TrackQuestion(string input, System.Collections.Generic.Dictionary<string, object> properties)
+    {
+        askInput = input;
+        askSentAt = Time.unscaledTime;
+        properties["input"] = input;
+        Analytics.Capture("ask_sent", properties);
+    }
+
+    void OnAskAnswered(string question, AskClient.Outcome outcome, AskClient.Answer reply)
+    {
+        if (Current != State.Asking) return;
+        Analytics.Capture("ask_answered", Analytics.Props("input", askInput, "outcome", outcome.ToString(),
+            "status", reply?.status ?? "", "voice", reply != null && reply.voice,
+            "seconds", Analytics.SecondsSince(askSentAt)));
+        if (outcome == AskClient.Outcome.Answer)
+        {
+            // The question as the server understood it (a spoken one: what was heard).
+            string understood = string.IsNullOrWhiteSpace(reply.question) ? question : reply.question.Trim();
+            if (string.IsNullOrEmpty(understood))
+            {
+                // Nothing was heard: no question to show, just say so.
+                askMessage = Localization.Ui("ask.notHeard");
+            }
+            else
+            {
+                askQuestion = understood;
+                askAnswer = reply.answer;
+                askAnswerLanguage = reply.language;
+                askAnswerHasVoice = reply.voice;
+                askVoiceAsked = false;
+                askVoiceNote = reply.voice ? null : Localization.Ui("ask.voiceNoLanguage");
+                if (askVoice != null) askVoice.Stop();
+                // His voice is fetched only while it is on (it costs ElevenLabs credits); off, it waits for on.
+                if (askAnswerHasVoice && VoiceOn) FetchAskVoice();
+            }
+        }
+        else
+        {
+            askMessage = Localization.Ui(outcome switch
+            {
+                AskClient.Outcome.NoConnection => "ask.noConnection",
+                AskClient.Outcome.Busy => "ask.busy",
+                AskClient.Outcome.NotSetUp => "ask.notSetUp",
+                _ => "ask.failed",
+            });
+        }
+        RefreshAskPanel();
+    }
+
+    bool VoiceOn => narrator == null || narrator.On;
+
+    /// Asks the server for his voice reading the answer shown, and plays it when it comes.
+    void FetchAskVoice()
+    {
+        if (askClient == null || askVoice == null || string.IsNullOrEmpty(askAnswer)) return;
+        askVoiceAsked = true;
+        string answer = askAnswer;
+        askClient.Speak(askAnswer, askAnswerLanguage, clip =>
+        {
+            if (Current != State.Asking || answer != askAnswer) return; // another answer meanwhile
+            if (clip == null) askVoiceNote = Localization.Ui("ask.voiceUnavailable");
+            else if (VoiceOn) askVoice.Play(clip);
+            RefreshAskPanel();
+        });
+    }
+
+    /// The voice switch under the answer: off pauses him where he is; on carries on, or fetches his voice for an
+    /// answer that came while it was off.
+    void OnAskVoiceClicked()
+    {
+        if (Current != State.Asking || narrator == null) return;
+        narrator.On = !narrator.On;
+        if (!narrator.On)
+        {
+            if (askVoice != null) askVoice.Pause();
+        }
+        else if (askVoice == null || !askVoice.Resume())
+        {
+            if (askAnswerHasVoice && !askVoiceAsked) FetchAskVoice();
+        }
+        RefreshAskPanel();
+    }
+
+    /// The ask screen: the last answer, the hint (what to do, "thinking", or what went wrong), the buttons.
+    void RefreshAskPanel()
+    {
+        if (Current != State.Asking) return;
+        bool setUp = askClient != null && askClient.IsSetUp;
+        bool waiting = askClient != null && askClient.IsAsking;
+        bool recording = askRecorder != null && askRecorder.IsRecording;
+        bool canSpeak = setUp && askRecorder != null && askRecorder.CanOffer;
+        string hint = !setUp ? Localization.Ui("ask.notSetUp")
+            : recording ? Localization.Ui("ask.listening")
+            : waiting ? Localization.Ui("ask.thinking")
+            : askMessage ?? Localization.Ui(askTyping ? "ask.typing" : askQuestion != null ? "ask.again" : "ask.hint");
+        ui.SetAskAnswer(askQuestion, askAnswer);
+        ui.SetAskVoice(askQuestion != null, askVoiceNote,
+            Localization.Ui(VoiceOn ? "voice.turnOff" : "voice.turnOn"));
+        ui.SetAskHint(hint);
+        ui.SetAskInputVisible(askTyping && !waiting);
+        ui.SetAskInputEnabled(hold: canSpeak && !waiting, type: setUp && !waiting && !recording);
+        ui.SetAskRecording(recording);
+    }
+
     void RefreshModeScreen()
     {
+        bool askOpen = AskOpen;
+        ui.SetAskModeEntry(askOpen, askOpen ? "" : Localization.Ui("mode.ask.locked"));
         ui.SetFreeModeProgress(i => GameProgress.IsCollected(GameMode.Free, i), ModeStatus(GameMode.Free));
         ui.SetCityModeProgress(i => GameProgress.IsCollected(GameMode.InCity, i), ModeStatus(GameMode.InCity));
+        ui.MarkAnalyticsConsent(Analytics.ConsentAsked, Analytics.ConsentGiven);
     }
 
     static string ModeStatus(GameMode mode) =>
@@ -363,8 +675,8 @@ public class AppController : MonoBehaviour
     CityTarget CurrentCityTarget =>
         cityTarget >= 0 && cityTarget < cityTargets.targets.Length ? cityTargets.targets[cityTarget] : null;
 
-    /// The guide screen, from far to near: distance and compass direction, then the dial with warmer /
-    /// colder, then "Open the camera". The title and the riddle come from the quest.
+    /// The guide screen, from far to near: the distance and the needle (the compass direction without a
+    /// heading), then warmer / colder, then "Open the camera". The title and the riddle come from the quest.
     void RefreshGuide()
     {
         if (Current == State.CityCamera)
@@ -379,22 +691,24 @@ public class AppController : MonoBehaviour
         int trend = 0;
         var look = GuideDial.Look.Far;
         bool pointer = false;
+        float north = float.NaN;
 
         switch (guide.CurrentStage)
         {
             case CityGuide.Stage.Far:
                 stage = Localization.Ui("guide.far");
                 big = GeoMath.FormatDistance(guide.DistanceMetres);
-                small = Localization.Ui("guide.toThe", GeoMath.CompassName(guide.Bearing));
+                // The needle, the cardinal points and "ahead on the left" need the phone's heading (PhoneCompass)
+                // and the phone flat, screen up; held otherwise, how to hold it; with no heading, the compass point.
+                pointer = guide.HasHeading && guide.IsFlat;
+                if (pointer) north = -guide.Heading;
+                small = pointer ? GeoMath.RelativeDirection(guide.RelativeAngle)
+                    : guide.HasHeading ? Localization.Ui("guide.holdFlat")
+                    : Localization.Ui("guide.toThe", GeoMath.CompassName(guide.Bearing));
                 break;
             case CityGuide.Stage.Near:
                 stage = Localization.Ui("guide.near");
                 look = GuideDial.Look.Near;
-                // No needle for now (user, 22 Nov 2026): on the phone the heading never came (CityGuide reads the
-                // legacy Input.compass, while the project uses only the new Input System), so the needle was never
-                // seen. To bring it back: a heading that works, then pointer = guide.HasHeading and, with it,
-                // small = GeoMath.RelativeDirection(guide.RelativeAngle).
-                pointer = false;
                 trend = guide.CurrentTrend == CityGuide.Trend.Warmer ? 1
                     : guide.CurrentTrend == CityGuide.Trend.Colder ? -1 : 0;
                 big = Localization.Ui(trend > 0 ? "guide.warmer" : trend < 0 ? "guide.colder" : "guide.close");
@@ -417,8 +731,16 @@ public class AppController : MonoBehaviour
             accuracy = Localization.Ui("guide.accuracy", guide.Source, guide.Accuracy.ToString("0"));
         if (Time.unscaledTime < walkedAwayNoteUntil && guide.CurrentStage != CityGuide.Stage.Arrived)
             stage = Localization.Ui("guide.walkedAway");
-        ui.SetGuide(title, riddle, stage, big, small, trend, accuracy, look, pointer, guide.RelativeAngle,
+        ui.SetGuide(title, riddle, stage, big, small, trend, accuracy, look, pointer, guide.RelativeAngle, north,
             CanOpenCamera());
+    }
+
+    /// Every frame between the guide's refreshes: the needle and the cardinal points follow the phone (RefreshGuide
+    /// decides whether they show at all).
+    void TurnGuideNeedle()
+    {
+        if (Current != State.Guiding || guide.CurrentStage != CityGuide.Stage.Far || !guide.IsFlat) return;
+        ui.TurnGuideNeedle(guide.RelativeAngle, -guide.Heading);
     }
 
     /// With the camera on, walking away (beyond the leave radius for a few seconds) closes it and goes
@@ -437,6 +759,7 @@ public class AppController : MonoBehaviour
         Debug.Log($"[AppController] Walked away from {CurrentCityTarget?.name} ({guide.DistanceMetres:0} m): " +
                   "camera closed.");
         walkedAwayNoteUntil = Time.unscaledTime + WalkedAwayNoteSeconds;
+        Analytics.Capture("city_walked_away");
         EnterState(State.Guiding);
 #endif
     }
@@ -455,15 +778,21 @@ public class AppController : MonoBehaviour
 
     void OnLeaveModeClicked()
     {
-        if (Current == State.Scanning || Current == State.Placing || Current == State.Exploring)
-            ui.SetLeaveConfirmVisible(true);
+        if (Current != State.Scanning && Current != State.Placing && Current != State.Exploring &&
+            Current != State.Asking)
+            return;
+        ui.SetLeaveText(Localization.Ui(AskMode ? "leave.textAsk" : "leave.text"));
+        ui.SetLeaveConfirmVisible(true);
     }
 
     void OnLeaveModeAnswered(bool confirmed)
     {
         ui.SetLeaveConfirmVisible(false);
+        Analytics.Capture("leave_mode_answered", Analytics.Props("confirmed", confirmed));
         if (!confirmed) return;
-        if (Current != State.Scanning && Current != State.Placing && Current != State.Exploring) return;
+        if (Current != State.Scanning && Current != State.Placing && Current != State.Exploring &&
+            Current != State.Asking)
+            return;
         placement.Clear(); // AR keeps running behind the mode screen; the progress is already saved
         EnterState(State.ChoosingMode);
     }
@@ -486,12 +815,13 @@ public class AppController : MonoBehaviour
 
             case ARStartupGate.Status.Running:
                 if (Current != State.Starting && Current != State.Blocked) break;
-                if (Mode == GameMode.Free) EnterState(State.Scanning);
+                if (Mode == GameMode.Free || AskMode) EnterState(State.Scanning);
                 else EnterState(cityCameraWanted ? State.CityCamera : State.Guiding);
                 break;
 
             case ARStartupGate.Status.LocationReady:
-                if ((Current == State.Starting || Current == State.Blocked) && Mode == GameMode.InCity)
+                if ((Current == State.Starting || Current == State.Blocked) && Mode == GameMode.InCity &&
+                    !AskMode)
                     EnterState(State.Guiding);
                 break;
 
@@ -544,6 +874,7 @@ public class AppController : MonoBehaviour
     void OnPlaceFailed()
     {
         if (Current != State.Placing && Current != State.Scanning) return;
+        Analytics.Capture("place_failed");
         ui.SetScanHint(Localization.Ui("scan.failed"));
         ui.SetPlaceEnabled(placement.HasGround);
     }
@@ -551,6 +882,7 @@ public class AppController : MonoBehaviour
     void OnPlaceAgainClicked()
     {
         if (Current != State.Adjusting) return;
+        Analytics.Capture("place_again", AdjustUsage());
         placement.Clear();
         EnterState(State.Scanning);
     }
@@ -559,6 +891,7 @@ public class AppController : MonoBehaviour
     void OnAdjustCommand(AdjustCommand command, float value)
     {
         if (Current != State.Adjusting) return;
+        adjustCommands++;
         switch (command)
         {
             case AdjustCommand.NudgeLeft: adjust.Nudge(Vector2.left); break;
@@ -582,6 +915,7 @@ public class AppController : MonoBehaviour
     {
         if (Current != State.Adjusting) return;
         seeThroughWhileAdjusting = !seeThroughWhileAdjusting;
+        Analytics.Capture("see_through_switched", Analytics.Props("on", seeThroughWhileAdjusting));
         ApplySeeThrough();
     }
 
@@ -595,14 +929,29 @@ public class AppController : MonoBehaviour
 
     void OnDoneClicked()
     {
-        if (Current == State.Adjusting) EnterState(State.Exploring);
+        if (Current != State.Adjusting) return;
+        var usage = AdjustUsage();
+        usage["editing"] = editing;
+        usage["scale"] = Mathf.Round(adjust.Scale * 100f) / 100f;
+        Analytics.Capture("adjust_done", usage);
+        EnterState(AskMode ? State.Asking : State.Exploring);
     }
+
+    /// Usage data: how the model was adjusted (buttons, one-finger drags, two-finger twists / pinches).
+    System.Collections.Generic.Dictionary<string, object> AdjustUsage() => Analytics.Props(
+        "adjust_buttons", adjustCommands, "drags", adjust.Drags, "two_finger_gestures", adjust.TwoFingerGestures);
 
     /// "Cancel" while editing: the model goes back to how it was before Edit.
     void OnCancelEditClicked()
     {
         if (Current != State.Adjusting || !editing) return;
+        Analytics.Capture("adjust_cancelled", AdjustUsage());
         adjust.RevertToStart();
+        if (AskMode)
+        {
+            EnterState(State.Asking);
+            return;
+        }
         pendingExploreHint = Localization.Ui("adjust.discarded");
         pendingHintUntil = Time.unscaledTime + PendingHintSeconds;
         EnterState(State.Exploring);
@@ -621,13 +970,16 @@ public class AppController : MonoBehaviour
         ui.SetAdjustReadout(size, front, height);
         ui.SetScaleValue(adjust.Scale);
         ui.SetFaceSouthEnabled(adjust.CanFaceSouth);
-        ui.SetPlatformButtonText(Localization.Ui(adjust.PlatformVisible ? "adjust.hideBase" : "adjust.showBase"));
+        string platformKey = AskMode
+            ? adjust.PlatformVisible ? "adjust.hidePedestal" : "adjust.showPedestal"
+            : adjust.PlatformVisible ? "adjust.hideBase" : "adjust.showBase";
+        ui.SetPlatformButtonText(Localization.Ui(platformKey));
     }
 
     // Exploring and the in-city camera: the quest's panel
     void OnEditClicked()
     {
-        if (Current != State.Exploring) return;
+        if (Current != State.Exploring && Current != State.Asking) return;
         editing = true;
         EnterState(State.Adjusting); // AdjustController.Begin remembers the model as it is now
     }
@@ -701,6 +1053,29 @@ public class AppController : MonoBehaviour
                 break;
         }
         ui.SetCityAR(hint, inSight, showCollect, pieces.IsAimed, showRetry, action);
+        RefreshBackdropButton();
+    }
+
+    /// The academy is shown in the camera (In Iasi, at the start and at the end).
+    bool CityAcademyShown =>
+        Current == State.CityCamera && CurrentCityTarget != null &&
+        CurrentCityTarget.kind == CityTargetKind.Academy &&
+        cityContent.CurrentStatus == CityContent.Status.Shown && placement.AcademyModel != null;
+
+    /// "Show / Hide the backdrop" while the academy shows; it can't be changed while the finale plays.
+    void RefreshBackdropButton()
+    {
+        if (backdrop == null) return;
+        string key = backdrop.IsOn ? "cityar.hideBackdrop" : "cityar.showBackdrop";
+        ui.SetBackdropButton(Localization.Ui(key), visible: CityAcademyShown, enabled: !quest.InFinale);
+    }
+
+    void OnBackdropClicked()
+    {
+        if (backdrop == null || !CityAcademyShown || quest.InFinale) return;
+        backdrop.SetOn(!backdrop.IsOn);
+        Analytics.Capture("backdrop_switched", Analytics.Props("on", backdrop.IsOn));
+        RefreshBackdropButton();
     }
 
     void RefreshOcclusionButton()
@@ -718,6 +1093,17 @@ public class AppController : MonoBehaviour
             occlusion.Support == UnityEngine.XR.ARSubsystems.Supported.Unsupported)
             return;
         occlusion.SetOn(!occlusion.IsOn); // raises Changed -> RefreshOcclusionButton
+        Analytics.Capture("occlusion_switched", Analytics.Props("on", occlusion.IsOn));
+    }
+
+    // Usage data
+    /// Asked once, over the mode page (after the language on the first launch); the page's line changes it.
+    void OnAnalyticsConsentChosen(bool given)
+    {
+        if (Current != State.ChoosingMode) return;
+        Analytics.SetConsent(given);
+        ui.SetAnalyticsConfirmVisible(false);
+        ui.MarkAnalyticsConsent(true, given);
     }
 
     // States
@@ -740,6 +1126,13 @@ public class AppController : MonoBehaviour
             adjust.End();
             editing = false;
         }
+        // Leaving the ask screen drops a recording and a question still on its way (Edit keeps the last answer).
+        if (previous == State.Asking && next != State.Asking)
+        {
+            if (askRecorder != null) askRecorder.Cancel();
+            if (askClient != null) askClient.Cancel();
+            StopAskVoice();
+        }
         if (next != State.CityCamera && cityContent.CurrentStatus != CityContent.Status.Idle)
             cityContent.Clear(); // the in-city academy or piece goes away
         if (!playing)
@@ -757,6 +1150,7 @@ public class AppController : MonoBehaviour
         if (archModel != null) archModel.SetOutlineVisible(next == State.Adjusting);
         ApplySeeThrough();
         ui.SetLeaveConfirmVisible(false);
+        ui.SetAnalyticsConfirmVisible(next == State.ChoosingMode && !Analytics.ConsentAsked);
         ui.HideProgress();
 
         switch (next)
@@ -820,10 +1214,13 @@ public class AppController : MonoBehaviour
                 break;
 
             case State.Adjusting:
+                adjustCommands = 0;
                 placement.EndSearch();
                 placement.SetPlanesVisible(false); // the model is easier to see without them
                 ui.SetAdjustHint(Localization.Ui("adjust.hint"));
                 ui.SetAdjustEditing(editing);
+                ui.SetScaleRange(adjust.MinScale, adjust.MaxScale); // the bust has its own sizes
+                ui.SetAdjustForBust(AskMode);
                 ui.ShowScreen(AppScreen.Adjust);
                 adjust.Begin(); // raises Changed -> RefreshAdjustPanel
                 break;
@@ -834,6 +1231,12 @@ public class AppController : MonoBehaviour
                 pieces.Begin(Mode); // raises Changed -> RefreshPlayPanels
                 quest.Begin(Mode);
                 RefreshExplorePanel();
+                break;
+
+            case State.Asking:
+                askTyping = false;
+                ui.ShowScreen(AppScreen.Ask);
+                RefreshAskPanel();
                 break;
         }
 

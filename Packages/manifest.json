@@ -2,6 +2,7 @@
   "dependencies": {
     "com.cesium.unity": "1.20.0",
     "com.google.ar.core.arfoundation.extensions": "https://github.com/google-ar/arcore-unity-extensions.git#arf6",
+    "com.posthog.unity": "https://github.com/PostHog/posthog-unity.git?path=com.posthog.unity#v1.1.1",
     "com.unity.ai.navigation": "2.0.14",
     "com.unity.collab-proxy": "2.13.6",
     "com.unity.device-simulator.devices": "1.0.1",

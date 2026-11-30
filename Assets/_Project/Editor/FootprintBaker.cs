@@ -11,7 +11,8 @@ using UnityEngine;
 /// street level under the model.
 ///
 /// Menu: Tools > The Arch of Time > Bake footprint outline. Re-bake after a new model iteration.
-/// BakeArch does the same for the arch (its two piers' plinths, near the ground: two rectangles).
+/// BakeArch does the same for the arch (its two piers' plinths, near the ground: two rectangles), and
+/// BakeSturdza for Sturdza's pedestal (two meshes: one for Ask Sturdza, one for the bust beside the academy).
 /// </summary>
 public static class FootprintBaker
 {
@@ -21,6 +22,13 @@ public static class FootprintBaker
     const string ArchPath = "Assets/_Project/Models/Arch/arch.fbx";
     static readonly string[] ArchPiers = { "LeftColumn", "RightColumn" };
     public const string ArchOutputPath = "Assets/_Project/Models/Arch/arch_footprint.asset";
+    public const string SturdzaPath = "Assets/_Project/Models/Sturdza/Sturdza.prefab";
+    public const string SturdzaPedestal = "Model/Pedestal";
+    public const float SturdzaSlice = 0.01f; // metres above the pedestal's foot (its plinth)
+    // The bust's size beside the academy (ArchModel.sturdzaScale): life size at the In Iasi x35.
+    public const float SturdzaBesideAcademy = 1f / 35f;
+    // Ask Sturdza: the bust life size, seen from 1 to 3 m (the academy's 2.5 mm could hardly be seen there).
+    const float SturdzaAloneLineWidth = 0.01f;
 
     // Defaults, at model scale 1 (metres). Since model iteration 3 the building starts at the platform
     // top (y = 0.0147) and is open at the bottom, so a slice just above it (0.016) cuts both the outer
@@ -59,6 +67,25 @@ public static class FootprintBaker
         var lines = Slice(root, ArchPiers, sliceHeight, out string problem);
         if (lines == null) return problem;
         string result = Write(lines, sliceHeight, lineWidth, minLoopLength, false, ArchOutputPath);
+        Debug.Log("[FootprintBaker] " + result);
+        return result;
+    }
+
+    /// <summary>
+    /// Sturdza's pedestal outline, in the bust's space (metres, life size): sturdza_footprint.asset with a 1 cm
+    /// line (Ask Sturdza, the bust placed alone at about life size), and sturdza_footprint_academy.asset
+    /// with a line as wide as the arch's once the bust is scaled beside the academy.
+    /// </summary>
+    [MenuItem("Tools/The Arch of Time/Bake Sturdza outline")]
+    public static string BakeSturdza()
+    {
+        var root = AssetDatabase.LoadAssetAtPath<GameObject>(SturdzaPath);
+        var lines = Slice(root, new[] { SturdzaPedestal }, SturdzaSlice, out string problem);
+        if (lines == null) return problem;
+        string result = Write(lines, SturdzaSlice, SturdzaAloneLineWidth, 0.5f, true,
+                              "Assets/_Project/Models/Sturdza/sturdza_footprint.asset") + "\n" +
+                        Write(lines, SturdzaSlice, DefaultLineWidth / SturdzaBesideAcademy, 0.5f, true,
+                              "Assets/_Project/Models/Sturdza/sturdza_footprint_academy.asset");
         Debug.Log("[FootprintBaker] " + result);
         return result;
     }

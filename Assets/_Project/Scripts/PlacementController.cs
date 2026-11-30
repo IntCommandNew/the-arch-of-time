@@ -14,9 +14,16 @@ using UnityEngine.XR.ARSubsystems;
 /// Anchor and model: the anchor sits on the ground at the reticle point, its +Z pointing at the user
 /// (level, at placement time). The model is its child with offset 0 and yaw +90 degrees, which turns the
 /// model's front (-X) towards +Z. Adjust changes only the model's local transform (its offset from the anchor).
+///
+/// It places the academy (In Iasi, Anywhere) or Mihail Sturdza's bust (Ask Sturdza): SetKind chooses, before Place.
+/// Scripts made for the academy (the arch, its outline, its contact shadow) follow AcademyModel, which is null
+/// while the bust is placed.
 /// </summary>
 public class PlacementController : MonoBehaviour
 {
+    /// <summary>Which model Place puts down.</summary>
+    public enum PlacedKind { Academy, Sturdza }
+
     [Header("AR (XR Origin and Main Camera)")]
     [SerializeField] ARRaycastManager raycastManager;
     [SerializeField] ARAnchorManager anchorManager;
@@ -28,6 +35,10 @@ public class PlacementController : MonoBehaviour
     [SerializeField] PlacementReticle reticle;
     [Tooltip("Model scale when first placed. 1 = the model's own size (about 0.7 m): tabletop.")]
     [SerializeField] float initialScale = 1f;
+    [Tooltip("Mihail Sturdza's bust on its pedestal, at life size (scale 1), front -X like the academy.")]
+    [SerializeField] GameObject sturdzaPrefab;
+    [Tooltip("Child of the bust that 'Hide the pedestal' hides.")]
+    [SerializeField] string pedestalChild = "Pedestal";
     [Tooltip("Seconds the ground may be lost before the reticle hides (stops flicker).")]
     [SerializeField] float groundLostDelay = 0.5f;
     [Tooltip("Layer of the AR plane prefab. Planes are hidden by taking this layer out of the camera's " +
@@ -55,6 +66,19 @@ public class PlacementController : MonoBehaviour
     /// <summary>The anchor's transform (in the Editor a stand-in).</summary>
     public Transform AnchorTransform => anchorRoot;
     public Transform Model => model;
+    /// <summary>The placed model when it is the academy, else null.</summary>
+    public Transform AcademyModel => Kind == PlacedKind.Academy ? model : null;
+    public PlacedKind Kind { get; private set; } = PlacedKind.Academy;
+
+    /// <summary>Chooses the model the next Place puts down (ignored while a model is placed).</summary>
+    public void SetKind(PlacedKind kind)
+    {
+        if (HasModel || IsPlacing) return;
+        Kind = kind;
+    }
+
+    GameObject CurrentPrefab => Kind == PlacedKind.Sturdza ? sturdzaPrefab : modelPrefab;
+    string BaseChild => Kind == PlacedKind.Sturdza ? pedestalChild : platformChild;
 
     [Tooltip("Child of the model that 'Hide base' hides.")]
     [SerializeField] string platformChild = "Platform";
@@ -64,7 +88,7 @@ public class PlacementController : MonoBehaviour
     {
         get
         {
-            var platform = model != null ? model.Find(platformChild) : null;
+            var platform = model != null ? model.Find(BaseChild) : null;
             var r = platform != null ? platform.GetComponentInChildren<Renderer>(true) : null;
             return r == null || r.enabled;
         }
@@ -72,7 +96,7 @@ public class PlacementController : MonoBehaviour
 
     public void SetPlatformVisible(bool visible)
     {
-        var platform = model != null ? model.Find(platformChild) : null;
+        var platform = model != null ? model.Find(BaseChild) : null;
         if (platform == null) return;
         foreach (var r in platform.GetComponentsInChildren<Renderer>(true)) r.enabled = visible;
     }
@@ -236,9 +260,9 @@ public class PlacementController : MonoBehaviour
     public async void Place()
     {
         if (IsPlacing || HasModel) return;
-        if (modelPrefab == null)
+        if (CurrentPrefab == null)
         {
-            Debug.LogError("[PlacementController] Assign the model prefab.", this);
+            Debug.LogError($"[PlacementController] Assign the {Kind} prefab.", this);
             PlaceFailed?.Invoke();
             return;
         }
@@ -299,13 +323,13 @@ public class PlacementController : MonoBehaviour
 
         arAnchor = newAnchor;
         anchorRoot = newRoot;
-        model = Instantiate(modelPrefab, anchorRoot).transform;
+        model = Instantiate(CurrentPrefab, anchorRoot).transform;
         model.localPosition = Vector3.zero;
         model.localRotation = FrontTowardsAnchorZ;
         model.localScale = Vector3.one * initialScale;
 
         string anchorName = arAnchor != null ? arAnchor.trackableId.ToString() : "Editor stand-in";
-        Debug.Log($"[PlacementController] Placed at {pose.position} (anchor: {anchorName}).");
+        Debug.Log($"[PlacementController] {Kind} placed at {pose.position} (anchor: {anchorName}).");
         Placed?.Invoke();
     }
 

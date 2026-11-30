@@ -8,13 +8,16 @@ using UnityEngine.XR.ARSubsystems;
 /// Guides the user to an in-city target while the camera is off, from the phone's location and compass.
 ///
 /// Three stages, from far to near (the design: the closer, the more help, but never a map):
-///   - Far: only the straight-line distance and a compass direction ("1.2 km, to the north-east").
-///   - Near (within hotRadius): a needle pointing at the target and warmer / colder, no distance.
+///   - Far: the straight-line distance and, while the phone lies flat (screen up), a needle pointing at the
+///     target and the cardinal points ("1.2 km, ahead on the left"); held otherwise, how to hold it; the compass
+///     direction instead ("to the north-east") while the heading is unknown.
+///   - Near (within hotRadius): warmer / colder, no distance and no needle.
 ///   - Arrived (within arriveRadius): the camera can be opened to find the target in AR.
 /// The radii are larger for the academy, which is about 70 m wide at real size.
 ///
 /// Position: Android's location service (Input.location; it also works with the new Input System), or
-/// ARCore's Geospatial pose when the AR view runs and is more accurate. Heading: the compass.
+/// ARCore's Geospatial pose when the AR view runs and is more accurate. Heading: PhoneCompass (the new Input
+/// System's rotation vector; the legacy Input.compass gives nothing in this project).
 /// In the Editor there is no location: a fixed position (editorLatitude / editorLongitude) stands in.
 /// No UI of its own: AppController reads it and shows the guide screen.
 /// </summary>
@@ -23,8 +26,8 @@ public class CityGuide : MonoBehaviour
     public enum Stage
     {
         NoFix,    // no position yet (location starting, or switched off)
-        Far,      // distance + compass direction
-        Near,     // needle + warmer / colder
+        Far,      // distance + needle (compass direction without a heading)
+        Near,     // warmer / colder
         Arrived,  // at the spot: the camera can be opened
     }
 
@@ -49,15 +52,24 @@ public class CityGuide : MonoBehaviour
     [Tooltip("Seconds between Changed events.")]
     [SerializeField] float refreshSeconds = 0.25f;
 
+    [Header("Flat phone (the needle)")]
+    [Tooltip("The phone counts as flat (screen up) once its screen is within this angle of facing straight up.")]
+    [SerializeField] float flatTilt = 25f;
+    [Tooltip("...and stops counting as flat beyond this one (the gap stops it flickering at the edge).")]
+    [SerializeField] float notFlatTilt = 35f;
+
 #pragma warning disable 0414 // read only in the Editor
     [Header("Editor (no location service)")]
     [SerializeField] double editorLatitude = 47.1650;
     [SerializeField] double editorLongitude = 27.5790;
     [SerializeField] float editorHeading;
+    [SerializeField] bool editorFlat = true;
 #pragma warning restore 0414
 
     /// <summary>Raised a few times a second while guiding.</summary>
     public event Action Changed;
+    /// <summary>Raised every frame while guiding with a known heading (for the needle, which turns smoothly).</summary>
+    public event Action HeadingChanged;
 
     public CityTarget Target { get; private set; }
     public Stage CurrentStage { get; private set; } = Stage.NoFix;
@@ -67,6 +79,10 @@ public class CityGuide : MonoBehaviour
     public float Bearing { get; private set; }
     /// <summary>The phone's compass heading is known.</summary>
     public bool HasHeading { get; private set; }
+    /// <summary>The phone's compass heading (0 = north), when HasHeading.</summary>
+    public float Heading { get; private set; }
+    /// <summary>The phone lies flat, screen up (like on a table): the needle is shown only then.</summary>
+    public bool IsFlat { get; private set; }
     /// <summary>Where the target is from where the phone points (positive = to the right).</summary>
     public float RelativeAngle { get; private set; }
     /// <summary>How precise the position is (metres).</summary>
@@ -114,7 +130,7 @@ public class CityGuide : MonoBehaviour
     {
         guiding = false;
         if (Input.location.status != LocationServiceStatus.Stopped) Input.location.Stop();
-        Input.compass.enabled = false;
+        PhoneCompass.Stop();
     }
 
     void StartLocation()
@@ -123,7 +139,7 @@ public class CityGuide : MonoBehaviour
         if (Input.location.status == LocationServiceStatus.Stopped ||
             Input.location.status == LocationServiceStatus.Failed)
             Input.location.Start(5f, 1f);
-        Input.compass.enabled = true;
+        PhoneCompass.Start();
 #endif
     }
 
@@ -131,7 +147,9 @@ public class CityGuide : MonoBehaviour
 
     void Update()
     {
-        if (!guiding || Time.unscaledTime < nextRefresh) return;
+        if (!guiding) return;
+        if (UpdateHeading()) HeadingChanged?.Invoke();
+        if (Time.unscaledTime < nextRefresh) return;
         nextRefresh = Time.unscaledTime + refreshSeconds;
         Refresh();
     }
@@ -151,8 +169,7 @@ public class CityGuide : MonoBehaviour
         DistanceMetres = GeoMath.Distance(latitude, longitude, Target.latitude, Target.longitude);
         Bearing = GeoMath.InitialBearing(latitude, longitude, Target.latitude, Target.longitude);
 
-        HasHeading = TryGetHeading(out float heading);
-        RelativeAngle = HasHeading ? Mathf.DeltaAngle(heading, Bearing) : 0f;
+        UpdateHeading();
 
         bool academy = Target.kind == CityTargetKind.Academy;
         float arrive = ArriveRadius;
@@ -177,6 +194,20 @@ public class CityGuide : MonoBehaviour
         }
         CurrentStage = stage;
         Changed?.Invoke();
+    }
+
+    /// The phone's heading, where the target is from it and whether the phone lies flat; true with a heading.
+    bool UpdateHeading()
+    {
+        HasHeading = TryGetHeading(out float heading);
+        Heading = heading;
+        RelativeAngle = HasHeading ? Mathf.DeltaAngle(heading, Bearing) : 0f;
+#if UNITY_EDITOR
+        IsFlat = editorFlat;
+#else
+        IsFlat = HasHeading && PhoneCompass.Tilt <= (IsFlat ? notFlatTilt : flatTilt);
+#endif
+        return HasHeading;
     }
 
     /// The best position: ARCore's Geospatial pose while it tracks and beats the GPS, else the GPS.
@@ -234,11 +265,7 @@ public class CityGuide : MonoBehaviour
         heading = editorHeading;
         return true;
 #else
-        heading = 0f;
-        if (!Input.compass.enabled || Input.compass.timestamp <= 0) return false;
-        // trueHeading needs the location service; fall back to the magnetic one.
-        heading = Input.compass.trueHeading != 0f ? Input.compass.trueHeading : Input.compass.magneticHeading;
-        return true;
+        return PhoneCompass.TryGetHeading(out heading);
 #endif
     }
 }

@@ -23,6 +23,18 @@
       },
       "hash": "a1eaa4a011cffbe83fa479e3f8498f463e8515fb"
     },
+    "com.posthog.unity": {
+      "version": "https://github.com/PostHog/posthog-unity.git?path=com.posthog.unity#v1.1.1",
+      "depth": 0,
+      "source": "git",
+      "dependencies": {
+        "com.unity.modules.unitywebrequest": "1.0.0",
+        "com.unity.modules.jsonserialize": "1.0.0",
+        "com.unity.modules.imageconversion": "1.0.0",
+        "com.unity.modules.screencapture": "1.0.0"
+      },
+      "hash": "79b930c851b0acc9a04ae2262745fc8402f71a58"
+    },
     "com.unity.ai.navigation": {
       "version": "2.0.14",
       "depth": 0,

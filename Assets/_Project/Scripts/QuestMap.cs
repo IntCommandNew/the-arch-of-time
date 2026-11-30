@@ -109,6 +109,8 @@ public class QuestMap : MonoBehaviour
         if (float.IsNaN(guess.x)) return;
         float distance = Vector2.Distance(guess, target);
         Debug.Log($"[QuestMap] Stop {stop}: guess {distance:0} m from the place.");
+        Analytics.Capture("map_guess", Analytics.Props("stop", stop, "hit", distance <= acceptedMetres,
+            "metres_off", Mathf.Round(distance), "misses_before", misses));
         if (distance <= acceptedMetres)
         {
             found = true;
@@ -126,6 +128,7 @@ public class QuestMap : MonoBehaviour
 
     void OnBack()
     {
+        Analytics.Capture("map_closed", Analytics.Props("stop", stop, "misses", misses, "found", found));
         Close();
         Closed?.Invoke();
     }

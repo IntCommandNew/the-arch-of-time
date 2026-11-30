@@ -277,6 +277,14 @@
     font-size: 38px;
     color: var(--ink-soft);
     -unity-text-align: middle-left;
+    white-space: normal; /* "Date de utilizare" takes two lines */
+}
+
+/* A second line under the language (usage data): the same row, without the rule above it. */
+.langline--next {
+    margin-top: 16px;
+    padding-top: 0;
+    border-top-width: 0;
 }
 
 .langline__options {
@@ -340,6 +348,21 @@
 
 .entry:active {
     background-color: var(--paper-deep);
+}
+
+.entry:disabled {
+    opacity: 1;
+}
+
+/* A mode not open yet: its name and text in soft ink; its status line says how to open it. */
+.entry:disabled .entry__name,
+.entry:disabled .entry__text {
+    color: var(--ink-soft);
+}
+
+.entry:disabled .entry__status {
+    color: var(--ink);
+    -unity-font-style: normal;
 }
 
 .entry--with-arch {
@@ -435,6 +458,108 @@
 .hint--in-sight {
     color: var(--prussian);
     -unity-font-style: bold;
+}
+
+/* "Hold to ask" while it records: rose paper (what is happening now), ink text. Written with .btn--primary and
+   :active too, so it wins over the main button's blue, pressed or not (the finger is on it while it records). */
+.btn--primary.btn--recording,
+.btn--primary.btn--recording:active {
+    background-color: var(--rose);
+    border-color: var(--ink);
+    color: var(--ink);
+}
+
+/* Ask Sturdza: the last question (soft, italic) and his answer, read like a sheet's text. */
+.ask__answer {
+    max-height: 900px;
+    margin-bottom: 20px;
+    padding-bottom: 20px;
+    border-width: 0 0 2px 0;
+    border-color: var(--ink-rule);
+}
+
+/* Italic glyphs lean past their box (the tail of a "g" at the start of a line): the side padding keeps them
+   inside the scroll view, which clips. */
+.ask__question {
+    margin: 0 0 16px 0;
+    padding: 0 10px;
+    -unity-font-definition: url("Fonts/EBGaramond-Variable.ttf");
+    -unity-font-style: italic;
+    font-size: 36px;
+    color: var(--ink-soft);
+    white-space: normal;
+}
+
+.ask__text {
+    margin: 0;
+    padding: 0;
+    -unity-font-definition: url("Fonts/EBGaramond-Variable.ttf");
+    font-size: 44px;
+    color: var(--ink);
+    white-space: normal;
+}
+
+/* Under the answer: a note about his voice (when there is one) and the voice switch, like a sheet's foot. */
+.ask__voice {
+    flex-direction: row;
+    align-items: center;
+    margin: 0 0 20px 0;
+}
+
+.ask__voice-note {
+    flex-grow: 1;
+    flex-shrink: 1;
+    margin: 0 16px 0 0;
+    padding: 0;
+    -unity-font-definition: url("Fonts/EBGaramond-Variable.ttf");
+    font-size: 32px;
+    color: var(--ink-soft);
+    white-space: normal;
+}
+
+.ask__voice-button {
+    flex-grow: 0;
+    flex-basis: auto;
+    margin: 0;
+    padding: 8px 28px;
+}
+
+/* Typing a question: the field, then Cancel and Ask him in fixed shares (1 : 2). */
+.ask__field {
+    margin: 0 0 20px 0;
+}
+
+.ask__field .unity-base-text-field__input {
+    min-height: 160px;
+    padding: 16px 20px;
+    border-width: 2px;
+    border-color: var(--ink);
+    border-radius: 0;
+    background-color: var(--paper-deep);
+    -unity-font-definition: url("Fonts/EBGaramond-Variable.ttf");
+    font-size: 40px;
+    color: var(--ink);
+    white-space: normal;
+}
+
+.ask__field .unity-text-element {
+    white-space: normal;
+}
+
+.ask__input-actions {
+    flex-direction: row;
+}
+
+.ask__cancel {
+    flex-grow: 1;
+    flex-basis: 0;
+    margin: 0 12px 0 0;
+}
+
+.ask__send {
+    flex-grow: 2;
+    flex-basis: 0;
+    margin: 0;
 }
 
 /* Explore: the arch and the count at the head of the slip. */
@@ -632,6 +757,15 @@
     white-space: normal;
 }
 
+.dial__cardinal {
+    margin: 0;
+    padding: 0;
+    -unity-font-definition: url("Fonts/BodoniModa-Display.ttf");
+    font-size: 40px;
+    color: var(--ink);
+    -unity-text-align: middle-center;
+}
+
 .dial__big--warmer {
     color: var(--wax);
 }
@@ -641,6 +775,7 @@
 }
 
 .dial__small {
+    max-width: 520px; /* stays inside the ring below its centre */
     margin: 8px 0 0 0;
     padding: 0;
     font-size: 32px;

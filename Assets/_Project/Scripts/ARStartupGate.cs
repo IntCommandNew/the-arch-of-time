@@ -192,7 +192,8 @@ public class ARStartupGate : MonoBehaviour
 
         if (!HasNeededPermissions())
         {
-            SetBlocked(Localization.Ui(WantsAR ? "gate.permissionsNeeded" : "gate.locationNeeded"),
+            SetBlocked(WantsAR ? "permissions" : "location",
+                Localization.Ui(WantsAR ? "gate.permissionsNeeded" : "gate.locationNeeded"),
                 MissingPermissionsMessage(),
                 canRetry: true, canOpenSettings: true, canClose: false);
             running = null;
@@ -213,7 +214,8 @@ public class ARStartupGate : MonoBehaviour
 
         if (ARSession.state == ARSessionState.Unsupported)
         {
-            SetBlocked(Localization.Ui("gate.notSupported.title"), Localization.Ui("gate.notSupported.text"),
+            SetBlocked("ar_not_supported", Localization.Ui("gate.notSupported.title"),
+                Localization.Ui("gate.notSupported.text"),
                 canRetry: false, canOpenSettings: false, canClose: false);
             running = null;
             yield break;
@@ -225,7 +227,8 @@ public class ARStartupGate : MonoBehaviour
             yield return ARSession.Install();
             if (ARSession.state == ARSessionState.NeedsInstall || ARSession.state == ARSessionState.Unsupported)
             {
-                SetBlocked(Localization.Ui("gate.playServices.title"), Localization.Ui("gate.playServices.text"),
+                SetBlocked("play_services_for_ar", Localization.Ui("gate.playServices.title"),
+                    Localization.Ui("gate.playServices.text"),
                     canRetry: true, canOpenSettings: false, canClose: false);
                 running = null;
                 yield break;
@@ -332,6 +335,7 @@ public class ARStartupGate : MonoBehaviour
         CurrentStatus = Status.PermissionsLost;
         Detail = "";
         BlockedTitle = Localization.Ui("gate.removed.title");
+        Analytics.Capture("ar_blocked", Analytics.Props("reason", "permission_revoked"));
         BlockedMessage = Localization.Ui("gate.removed.text");
         CanRetry = false;
         CanOpenSettings = false;
@@ -383,8 +387,10 @@ public class ARStartupGate : MonoBehaviour
         StatusChanged?.Invoke(this);
     }
 
-    void SetBlocked(string title, string message, bool canRetry, bool canOpenSettings, bool canClose)
+    void SetBlocked(string reason, string title, string message, bool canRetry, bool canOpenSettings,
+                    bool canClose)
     {
+        Analytics.Capture("ar_blocked", Analytics.Props("reason", reason));
         CurrentStatus = Status.Blocked;
         BlockedTitle = title;
         BlockedMessage = message;

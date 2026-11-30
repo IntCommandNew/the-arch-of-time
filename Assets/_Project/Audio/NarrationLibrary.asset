@@ -503,10 +503,10 @@ MonoBehaviour:
     clip: {fileID: 8300000, guid: 5e0ba510bdae4ae4fb806e1ec3815570, type: 3}
   - role: 1
     language: 0
-    text: My dear student, you have found every seal and every secret of our academy.
+    text: My dear visitor, you have found every seal and every secret of our academy.
       Few know its story as well as you do now. The stones are gone, but what was
       learned here was never demolished. Carry it further. Your prince, Mihail Sturdza.
-    clip: {fileID: 8300000, guid: 8c2c28fd50859614faa0480e96f56074, type: 3}
+    clip: {fileID: 8300000, guid: 3be0f910802740d45bd4af2c61a02e81, type: 3}
   - role: 1
     language: 1
     text: "Bine ai venit la Academia Mih\u0103ilean\u0103! Suntem \xEEn anul 1835,
@@ -1018,9 +1018,9 @@ MonoBehaviour:
     clip: {fileID: 8300000, guid: fe0ff780a61c74a4c844478156240aaf, type: 3}
   - role: 1
     language: 1
-    text: "Dragul meu student, ai g\u0103sit fiecare sigiliu \u0219i fiecare secret
+    text: "Dragul meu vizitator, ai g\u0103sit fiecare sigiliu \u0219i fiecare secret
       al academiei noastre. Pu\u021Bini \xEEi cunosc povestea at\xE2t de bine cum
       o cuno\u0219ti tu acum. Pietrele s-au dus, dar ceea ce s-a \xEEnv\u0103\u021Bat
       aici nu a fost demolat niciodat\u0103. Du-l mai departe. Al t\u0103u domn,
       Mihail Sturdza."
-    clip: {fileID: 8300000, guid: 2b5cf2f50a3727741b8158da9cc5f606, type: 3}
+    clip: {fileID: 8300000, guid: 4dfea1630c0e1ef40948211a9b3c718f, type: 3}

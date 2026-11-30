@@ -2,7 +2,7 @@
 
 **Academia Mihăileană in Augmented Reality**
 
-An Android AR quest in which you become a student of the lost Academia Mihăileană, the forerunner of the Alexandru Ioan Cuza University of Iași, and search the real streets of Iași for the pieces of its demolished arch, to see the academy rise again at full scale, on the exact spot where it once stood.
+An Android AR quest in which you are welcomed as a visitor to the lost Academia Mihăileană, the forerunner of the Alexandru Ioan Cuza University of Iași, and search the real streets of Iași for the pieces of its demolished arch, to see the academy rise again at full scale, on the exact spot where it once stood.
 
 | App name | Theme | Device | Module |
 |---|---|---|---|
@@ -20,11 +20,11 @@ An Android AR quest in which you become a student of the lost Academia Mihăilea
 
 The Academia Mihăileană was inaugurated in Iași in 1835 and is considered the forerunner of today's Alexandru Ioan Cuza University. Its buildings no longer exist: the stone arch that connected its two buildings was demolished in 1890, and the main building in 1963. Today there are streets and apartment buildings where the academy once stood.
 
-The Arch of Time turns this lost history into a location-based AR quest. Welcomed as a new student, you see the academy as it was before the arch existed, then set off across Iași to find the pieces of the arch. When the arch is complete, you return to the academy, put it in place and watch history unfold, as time undoes all your work.
+The Arch of Time turns this lost history into a location-based AR quest. Welcomed as a new visitor, you see the academy as it was before the arch existed, then set off across Iași to find the pieces of the arch. When the arch is complete, you return to the academy, put it in place and watch history unfold, as time undoes all your work.
 
 ### How it works
 
-1. **Welcome**: at the academy's original site, you are greeted as a new student and see the academy as it was in 1835, without the arch.
+1. **Welcome**: at the academy's original site, you are greeted as a new visitor and see the academy as it was in 1835, without the arch.
 2. **The quest**: you receive a riddle that points to a real place in Iași linked to the academy's story.
 3. **The search**: hints and a hot/cold indicator on your phone guide you to the destination.
 4. **At each destination**: collect a piece of the arch in AR, unlock new knowledge, answer a few questions, view your progress, and receive the next riddle. Secrets can be unlocked along the way.
@@ -43,15 +43,66 @@ The Arch of Time turns this lost history into a location-based AR quest. Welcome
   - **1845**: the arch connecting the two buildings is completed
   - **1890**: the arch is demolished
   - **1963**: the academy is demolished
-- **AI narrator**: guides the user through the story and answers questions only from a curated historical knowledge source, so answers stay historically accurate.
+- **AI narrator** _(done in week 9: the Ask Sturdza mode)_: guides the user through the story and answers questions only from a curated historical knowledge source, so answers stay historically accurate.
 - **"Then & Now" photo** with the academy behind you, ready to share.
 - **Languages**: English by default, with Romanian support. Other languages are planned to be supported.
+
+**Status (week 9):** all the planned content is in the app except the "Then & Now" photo at the end of a completed mode, which is the last piece still to be made. After it, the work goes into improving the app: refining the 3D models, better animations, a better interface and user experience, technical improvements and extensive testing with other users.
 
 ## Weekly progress
 
 Each week we add what is new, a video of the new features, and screenshots where applicable.
 
 <!-- Copy this block for each new week, newest week on top -->
+
+### Week 9: Ask Sturdza, his animated bust and a backdrop for the academy
+
+**What's new**
+
+- **Ask Sturdza**, a third mode, which opens once one of the two quest modes is complete:
+  - Place Prince Mihail Sturdza's bust anywhere, then type a question or hold a button and ask it aloud.
+  - He answers as himself, only from the project's historical sources, in the language of the question, and his answer is read aloud in his own voice (the same AI voice as his recorded lines).
+  - The answers are made by Claude (Anthropic) on a small server of the project on Google Cloud, so no key is stored in the app.
+- **Mihail Sturdza's bust**, a new 3D model: a coloured bust on a marble museum pedestal, made after his portraits from the 1840s.
+  - It comes alive when he speaks: he nods as he begins, his mouth follows his voice, he blinks and looks towards you. In Ask Sturdza he also listens while you ask and thinks while the answer comes.
+  - It stands in front of the academy in both quest modes, with its back to the academy, and fades away with the academy in the finale.
+- **In Iași** mode:
+  - A backdrop for the academy: a switch at the academy shows a box of pavement and clear sky around it that hides today's street and buildings. Only a circle of 5 m around you stays clear, so you can still see where you walk.
+  - The compass is back on the guide when the place is far away: lay the phone flat and a needle points to the place, with the cardinal points around the dial.
+  - The academy and the right column were moved to better match their real places.
+- You are now welcomed to the academy as a new visitor instead of a new student, and the prince's letter was recorded again for it.
+- Anonymous usage statistics (PostHog), sent only if you agree when the app first starts (you can change your answer on the modes page), to see where users get stuck. They never include your location, your questions to Sturdza or the camera image.
+
+**Video**
+
+https://github.com/user-attachments/assets/68ec40ff-a45d-40be-ab4f-c64092daef85
+
+https://github.com/user-attachments/assets/b8108d3e-feac-42dd-8e40-c8e09ff8546d
+
+https://github.com/user-attachments/assets/f4709d26-0052-4612-8d68-90f4a54cbf95
+
+The first two videos have sound, with Mihail Sturdza's voice. The third one shows the new compass and has no sound.
+
+_About the first video:_ the first answer takes longer than the next ones (about 7 s instead of 1 to 5 s). The server that makes the answers runs on Google Cloud Run and, to cost nothing while nobody uses it, it stops after a while without questions; the first question then has to wait for it to start again (a "cold start"). This could be solved by keeping one copy of the server always running (a small monthly cost), or for free by having the app wake the server up as soon as the Ask Sturdza mode opens, so it is ready by the time the first question is asked.
+
+**Screenshots**
+
+The anonymous usage events from the app, as they arrive in PostHog:
+
+<img src="docs/screenshots/week9_posthog_activity.png" width="720">
+
+**AI prompt logs**
+
+Every prompt given to an AI tool this week and what was done after it (see [AI usage](docs/AIUsage.md)):
+
+- [Claude web 01](docs/prompts/LogPromptWeek9_Web01.md): Mihail Sturdza's bust on its pedestal, then its rig, face shapes and animations
+- [Claude Code 01](docs/prompts/LogPromptWeek9_Code01.md): how the Anywhere map is made, moving the course presentation to Google Slides
+- [Claude Code 02](docs/prompts/LogPromptWeek9_Code02.md): the compass needle, the Ask Sturdza mode, its server, spoken questions and his voice
+- [Claude Code 03](docs/prompts/LogPromptWeek9_Code03.md): Mihail Sturdza's bust in Ask Sturdza and beside the academy
+- [Claude Code 04](docs/prompts/LogPromptWeek9_Code04.md): the backdrop for the academy in the In Iași mode
+- [Claude Code 05](docs/prompts/LogPromptWeek9_Code05.md): the anonymous usage statistics
+- [Claude Code 06](docs/prompts/LogPromptWeek9_Code06.md): the bust brought to life, the user welcomed as a visitor
+- [Claude Code 07](docs/prompts/LogPromptWeek9_Code07.md): the In Iași targets, this week's videos and screenshot, the push
 
 ### Week 8: The whole quest, recorded voices and a more realistic academy
 

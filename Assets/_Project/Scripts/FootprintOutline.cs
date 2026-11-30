@@ -8,6 +8,7 @@ using UnityEngine;
 /// shown as a child of the model at street level, so it moves, turns and scales with it; at real size
 /// with street level on the ground it lies on the real ground. The Overlay material draws it on top
 /// of everything, so it shows through the walls.
+/// In Ask Sturdza it outlines the bust's pedestal instead (on the ground, while the pedestal shows).
 /// </summary>
 public class FootprintOutline : MonoBehaviour
 {
@@ -19,6 +20,8 @@ public class FootprintOutline : MonoBehaviour
     [Tooltip("Height of the outline in the model at scale 1: street level, where the paved ground meets " +
              "the walls (0.0147; not the figure's feet, which stand on raised grass at 0.05).")]
     [SerializeField] float heightInModel = 0.0147f;
+    [Tooltip("sturdza_footprint.asset (FootprintBaker.BakeSturdza): the pedestal's outline, for Ask Sturdza.")]
+    [SerializeField] Mesh sturdzaFootprintMesh;
 
     bool visible;
     Transform outline;
@@ -34,8 +37,12 @@ public class FootprintOutline : MonoBehaviour
 
     void Refresh()
     {
-        Transform model = placement != null ? placement.Model : null;
-        if (!visible || model == null || footprintMesh == null || outlineMaterial == null)
+        bool bust = placement != null && placement.Kind == PlacementController.PlacedKind.Sturdza;
+        Transform model = placement == null ? null
+            : bust ? (placement.PlatformVisible ? placement.Model : null)
+            : placement.AcademyModel;
+        Mesh mesh = bust ? sturdzaFootprintMesh : footprintMesh;
+        if (!visible || model == null || mesh == null || outlineMaterial == null)
         {
             if (outline != null) outline.gameObject.SetActive(false);
             return;
@@ -45,18 +52,18 @@ public class FootprintOutline : MonoBehaviour
         if (outline == null || outlineModel != model)
         {
             if (outline != null) Destroy(outline.gameObject);
-            outline = CreateOutline(model);
+            outline = CreateOutline(model, mesh, bust ? 0f : heightInModel);
             outlineModel = model;
         }
         outline.gameObject.SetActive(true);
     }
 
-    Transform CreateOutline(Transform model)
+    Transform CreateOutline(Transform model, Mesh mesh, float height)
     {
         var go = new GameObject("Footprint Outline");
         go.transform.SetParent(model, false);
-        go.transform.localPosition = new Vector3(0f, heightInModel, 0f);
-        go.AddComponent<MeshFilter>().sharedMesh = footprintMesh;
+        go.transform.localPosition = new Vector3(0f, height, 0f);
+        go.AddComponent<MeshFilter>().sharedMesh = mesh;
         var r = go.AddComponent<MeshRenderer>();
         r.sharedMaterial = outlineMaterial;
         r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;

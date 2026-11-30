@@ -5,6 +5,10 @@ apply from: '../shared/common.gradle'
 
 dependencies {
     implementation fileTree(dir: 'libs', include: ['*.jar'])
+    // ARCore Extensions (Geospatial) cannot start without these two: written here for good, not only by the
+    // Android Resolver during a build (28 Nov 2026 a build went out without them and the camera never opened).
+    implementation 'com.google.android.gms:play-services-auth-base:16+'
+    implementation 'com.google.android.gms:play-services-location:17+'
 **DEPS**}
 
 android {

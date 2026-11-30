@@ -10,7 +10,9 @@ using UnityEngine.Rendering;
 ///   base has the effect). A pier's band follows its piece: none while it is a ghost, it comes in as the piece
 ///   lands, weaker while the piece is lifted.
 /// In Iasi the base is always hidden, so the walls and the piers always have it.
+/// - Sturdza's bust beside the academy: around his pedestal, like a pier (only when the base is hidden).
 /// - Everything fades with the academy in the finale (1963).
+/// - Ask Sturdza (the bust placed alone): around his pedestal while it shows (Hide pedestal: he has no foot).
 /// The bands are flat quads (shapes baked by ContactShadowBaker) parented to the model / the arch, so they move,
 /// turn and scale with them.
 ///
@@ -30,6 +32,10 @@ public class ContactShadow : MonoBehaviour
     [SerializeField] ContactShadowShape footprint;
     [SerializeField] ContactShadowShape leftPier;
     [SerializeField] ContactShadowShape rightPier;
+    [Tooltip("sturdza_contact: the pedestal, in the bust's metres (Ask Sturdza).")]
+    [SerializeField] ContactShadowShape sturdzaAlone;
+    [Tooltip("sturdza_contact_academy: the pedestal with the arch's reach once scaled beside the academy.")]
+    [SerializeField] ContactShadowShape sturdzaBeside;
 
     [Header("Placement, in model units (scale 1)")]
     [Tooltip("Street level, where the walls meet the paving (the footprint's band when the base is hidden).")]
@@ -43,13 +49,14 @@ public class ContactShadow : MonoBehaviour
     static readonly int MaxDistanceId = Shader.PropertyToID("_ShapeMaxDistance");
     static readonly int OpacityId = Shader.PropertyToID("_ShadowOpacity");
 
-    Transform model, arch;
-    MeshRenderer slabBand, footprintBand, leftBand, rightBand;
+    Transform model, arch, bust, alone;
+    MeshRenderer slabBand, footprintBand, leftBand, rightBand, bustBand, aloneBand;
     MaterialPropertyBlock block;
 
     void LateUpdate()
     {
-        var currentModel = placement != null ? placement.Model : null;
+        UpdateAlone();
+        var currentModel = placement != null ? placement.AcademyModel : null;
         if (currentModel != model)
         {
             model = currentModel;
@@ -71,6 +78,15 @@ public class ContactShadow : MonoBehaviour
                 rightBand = Create("Contact Shadow (right pier)", rightPier, arch, lift);
             }
         }
+        var currentBust = archModel != null ? archModel.Sturdza : null;
+        if (currentBust != bust)
+        {
+            bust = currentBust;
+            bustBand = null;
+            // The band lies in the bust's space (scaled down): its lift in the academy's units.
+            if (bust != null)
+                bustBand = Create("Contact Shadow (Sturdza)", sturdzaBeside, bust, lift / Scale(bust));
+        }
         if (model == null) return;
 
         float academy = archModel != null ? Solidity(archModel.AcademyFade) : 1f;
@@ -79,7 +95,24 @@ public class ContactShadow : MonoBehaviour
         Apply(footprintBand, footprint, baseShown ? 0f : academy);
         Apply(leftBand, leftPier, baseShown ? 0f : academy * Pier(0));
         Apply(rightBand, rightPier, baseShown ? 0f : academy * Pier(1));
+        // The bust's distances are in its own metres: x its scale = the academy's units, like the others.
+        Apply(bustBand, sturdzaBeside, baseShown ? 0f : academy, bust != null ? Scale(bust) : 1f);
     }
+
+    /// Ask Sturdza: the bust placed on its own (life size, in metres).
+    void UpdateAlone()
+    {
+        bool isBust = placement != null && placement.Kind == PlacementController.PlacedKind.Sturdza;
+        var current = isBust ? placement.Model : null;
+        if (current != alone)
+        {
+            alone = current;
+            aloneBand = alone != null ? Create("Contact Shadow (pedestal)", sturdzaAlone, alone, lift) : null;
+        }
+        if (alone != null) Apply(aloneBand, sturdzaAlone, placement.PlatformVisible ? 1f : 0f);
+    }
+
+    static float Scale(Transform t) => Mathf.Max(0.0001f, t.localScale.x);
 
     /// A piece's (0 left, 1 right pier) share of the shadow: by how solid it is and how high it is lifted.
     float Pier(int piece)
@@ -109,13 +142,13 @@ public class ContactShadow : MonoBehaviour
     }
 
     /// Always a property block (also at 0): see ArchModel.SetFade, the SRP Batcher would reuse another's values.
-    void Apply(MeshRenderer r, ContactShadowShape shape, float opacity)
+    void Apply(MeshRenderer r, ContactShadowShape shape, float opacity, float unitScale = 1f)
     {
         if (r == null) return;
         r.enabled = opacity > 0.001f;
         block ??= new MaterialPropertyBlock();
         block.SetTexture(TextureId, shape.texture);
-        block.SetFloat(MaxDistanceId, shape.maxDistance);
+        block.SetFloat(MaxDistanceId, shape.maxDistance * unitScale);
         block.SetFloat(OpacityId, opacity);
         r.SetPropertyBlock(block);
     }

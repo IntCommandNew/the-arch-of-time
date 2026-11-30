@@ -15,6 +15,7 @@ public enum AppScreen
     Scan,     // scanning and placing: hint + "Place here"
     Adjust,   // the model is placed: adjust panel (move / turn / size / height), "Place again", "Done"
     Explore,  // the model is placed: the quest around it (collect, progress), "Edit"
+    Ask,      // Ask Sturdza: the bust is placed; hold to ask or type a question, "Edit"
 }
 
 /// <summary>Buttons of the adjust panel. The float that comes with them is noted per command.</summary>
@@ -86,19 +87,59 @@ public partial class AppUI : MonoBehaviour
     public event Action ExploreActionClicked;
     public event Action CollectPieceClicked;
     public event Action OcclusionClicked;
+    /// <summary>In Iasi, at the academy: "Show the backdrop" / "Hide the backdrop".</summary>
+    public event Action BackdropClicked;
 
-    /// <summary>"Modes" (scan or explore screen): asks for confirmation first.</summary>
+    /// <summary>The leave card's text (what goes away: the academy, or Sturdza's bust).</summary>
+    public void SetLeaveText(string text)
+    {
+        if (leaveText != null) leaveText.text = text ?? "";
+    }
+
+    /// <summary>"Ask Sturdza" on the mode screen (only when it is open).</summary>
+    public event Action AskChosen;
+
+    /// <summary>"Edit" on the ask screen.</summary>
+    public event Action AskEditClicked;
+
+    /// <summary>"Hold to ask": pressed (start recording) and released (stop and ask).</summary>
+    public event Action AskHoldStarted;
+    public event Action AskHoldEnded;
+
+    /// <summary>The voice switch under Sturdza's answer.</summary>
+    public event Action AskVoiceClicked;
+
+    /// <summary>"Type a question", then "Ask him" (with the typed text) or "Cancel".</summary>
+    public event Action AskTypeClicked;
+    public event Action<string> AskSendClicked;
+    public event Action AskCancelInputClicked;
+
+    /// <summary>"Modes" (scan, explore or ask screen): asks for confirmation first.</summary>
     public event Action LeaveModeClicked;
 
     /// <summary>The answer on the "Back to the modes?" card.</summary>
     public event Action<bool> LeaveModeAnswered;
 
+    /// <summary>Usage data: the first-launch card or the mode page's line (true = send).</summary>
+    public event Action<bool> AnalyticsConsentChosen;
+
     public AppScreen CurrentScreen { get; private set; } = AppScreen.Mode;
 
     UIDocument document;
+    Button askModeButton, askHoldButton, askTypeButton;
+    Label askModeStatus, askHint, askQuestion, askAnswerText, leaveText;
+    ScrollView askAnswer;
+    VisualElement askInputRow, askMain, askVoiceRow;
+    Label askVoiceNote;
+    Button askVoiceButton;
+    TextField askInput;
+    Button defaultSizeButton, maxSizeButton, streetLevelButton;
+    Label readoutFrontLabel;
     VisualElement root;
     VisualElement safeArea;
     VisualElement backdrop;
+    VisualElement analyticsConfirm;
+    Button analyticsOn, analyticsOff;
     // The overlays' backgrounds, stretched past the safe area so the camera can't show in the notch strip.
     readonly List<VisualElement> bleeds = new List<VisualElement>();
     readonly Dictionary<AppScreen, VisualElement> screens = new Dictionary<AppScreen, VisualElement>();
@@ -163,6 +204,7 @@ public partial class AppUI : MonoBehaviour
     Button exploreActionButton;
     Button collectPieceButton;
     Button occlusionButton, cityOcclusionButton;
+    Button cityBackdropButton;
     VisualElement leaveConfirm;
 
     // Every button wired in OnEnable, so OnDisable can unwire them.
@@ -194,6 +236,7 @@ public partial class AppUI : MonoBehaviour
         screens[AppScreen.Scan] = Find<VisualElement>("screen-scan");
         screens[AppScreen.Adjust] = Find<VisualElement>("screen-adjust");
         screens[AppScreen.Explore] = Find<VisualElement>("screen-explore");
+        screens[AppScreen.Ask] = Find<VisualElement>("screen-ask");
         debugOverlay = Find<Label>("debug-overlay");
 
         CollectLocalizedTexts();
@@ -293,6 +336,69 @@ public partial class AppUI : MonoBehaviour
         if (freeModeCount != null) freeModeCount.text = status ?? "";
     }
 
+    /// <summary>Ask Sturdza on the mode screen: open, or locked with a line saying how to open it.</summary>
+    public void SetAskModeEntry(bool open, string status)
+    {
+        askModeButton?.SetEnabled(open);
+        SetHint(askModeStatus, status);
+    }
+
+    /// <summary>"Hold to ask" while recording: "Release to ask", on rose paper (what is happening now).</summary>
+    public void SetAskRecording(bool recording)
+    {
+        if (askHoldButton == null) return;
+        askHoldButton.text = Localization.Ui(recording ? "ask.release" : "ask.hold");
+        askHoldButton.EnableInClassList("btn--recording", recording);
+    }
+
+    /// <summary>
+    /// The row under the answer: shown with an answer; the note (null: none) and the voice switch's text (what a
+    /// tap does: turn the voice off / on).
+    /// </summary>
+    public void SetAskVoice(bool show, string note, string buttonText)
+    {
+        SetVisible(askVoiceRow, show);
+        if (askVoiceNote != null) askVoiceNote.text = note ?? "";
+        if (askVoiceButton != null) askVoiceButton.text = buttonText ?? "";
+    }
+
+    /// <summary>The ask screen's hint line.</summary>
+    public void SetAskHint(string text) => SetHint(askHint, text);
+
+    /// <summary>
+    /// Typing a question: the field (focused, which opens the keyboard) and Cancel / Ask him replace the asking
+    /// buttons; hidden again, the field is emptied.
+    /// </summary>
+    public void SetAskInputVisible(bool visible)
+    {
+        SetVisible(askInputRow, visible);
+        SetVisible(askMain, !visible);
+        if (askInput == null) return;
+        askInput.textEdition.placeholder = Localization.Ui("ask.placeholder"); // in the current language
+        if (visible) askInput.schedule.Execute(() => askInput.Focus());
+        else askInput.SetValueWithoutNotify("");
+    }
+
+    /// <summary>The last question and its answer at the head of the slip (null question: none shown).</summary>
+    public void SetAskAnswer(string question, string answer)
+    {
+        bool show = !string.IsNullOrEmpty(question);
+        SetVisible(askAnswer, show);
+        if (askQuestion != null) askQuestion.text = show ? question : "";
+        if (askAnswerText != null) askAnswerText.text = show ? answer ?? "" : "";
+        if (show) askAnswer?.schedule.Execute(() => askAnswer.scrollOffset = Vector2.zero);
+    }
+
+    /// <summary>
+    /// The asking buttons: "Hold to ask" is shown only where it works (a main button that does nothing would
+    /// mislead); "Type a question" is off while an answer is on its way.
+    /// </summary>
+    public void SetAskInputEnabled(bool hold, bool type)
+    {
+        SetVisible(askHoldButton, hold);
+        askTypeButton?.SetEnabled(type);
+    }
+
     /// <summary>The in-city mode's progress on the mode screen.</summary>
     public void SetCityModeProgress(Func<int, bool> isCollected, string status)
     {
@@ -304,10 +410,11 @@ public partial class AppUI : MonoBehaviour
     /// <summary>
     /// The guide screen. name: what is being looked for; riddle: the riddle (or what to do); big: the distance
     /// or the warmer / colder word (trend: -1 colder, 1 warmer, 0 neither, which colours it); small: the line
-    /// under it.
+    /// under it; north: where north is on the dial (degrees from the top), or NaN to hide the cardinal points.
     /// </summary>
     public void SetGuide(string name, string riddle, string stage, string big, string small, int trend,
-                         string accuracy, GuideDial.Look look, bool pointer, float angle, bool canOpenCamera)
+                         string accuracy, GuideDial.Look look, bool pointer, float angle, float north,
+                         bool canOpenCamera)
     {
         if (guideName != null) guideName.text = name ?? "";
         SetHint(guideRiddle, riddle);
@@ -318,9 +425,12 @@ public partial class AppUI : MonoBehaviour
         SetHint(guideSmall, small);
         if (guideAccuracy != null) guideAccuracy.text = accuracy ?? "";
         var tint = trend < 0 ? Palette.Prussian : trend > 0 ? Palette.Wax : Palette.Ink;
-        guideDial?.Set(look, pointer, angle, tint);
+        guideDial?.Set(look, pointer, angle, north, tint);
         openCameraButton?.SetEnabled(canOpenCamera);
     }
+
+    /// <summary>Turns the guide's needle and cardinal points (when shown) between SetGuide calls.</summary>
+    public void TurnGuideNeedle(float angle, float north) => guideDial?.Turn(angle, north);
 
     /// <summary>
     /// The in-city camera screen: the hint, and which of Collect / Try again / the quest action show
@@ -395,6 +505,21 @@ public partial class AppUI : MonoBehaviour
         if (platformButton != null) platformButton.text = text ?? "";
     }
 
+    /// <summary>
+    /// The adjust panel for the bust (Ask Sturdza) or the academy: the bust's default size is life size (also its
+    /// largest), so "Max size" goes and "Default size" reads "Life size"; it has no street level, and the readout
+    /// says where he faces (not the front of a building).
+    /// </summary>
+    public void SetAdjustForBust(bool bust)
+    {
+        SetVisible(maxSizeButton, !bust);
+        SetVisible(streetLevelButton, !bust);
+        if (readoutFrontLabel != null)
+            readoutFrontLabel.text = Localization.Ui(bust ? "adjust.faces" : "adjust.front");
+        if (defaultSizeButton != null)
+            defaultSizeButton.text = Localization.Ui(bust ? "adjust.lifeSize" : "adjust.defaultSize");
+    }
+
     /// <summary>Shows the "See-through" button as on (gilt) or off.</summary>
     public void SetSeeThroughOn(bool on) => seeThroughButton?.EnableInClassList("btn--toggle-on", on);
 
@@ -433,6 +558,25 @@ public partial class AppUI : MonoBehaviour
             button.text = text ?? "";
             button.SetEnabled(enabled);
         }
+    }
+
+    /// <summary>The backdrop switch (In Iasi, at the academy): its text, if it shows, if it can be used.</summary>
+    public void SetBackdropButton(string text, bool visible, bool enabled)
+    {
+        if (cityBackdropButton == null) return;
+        cityBackdropButton.text = text ?? "";
+        cityBackdropButton.SetEnabled(enabled);
+        SetVisible(cityBackdropButton, visible);
+    }
+
+    /// <summary>Shows the "Help improve the app?" card (usage data) over the current screen.</summary>
+    public void SetAnalyticsConfirmVisible(bool visible) => SetVisible(analyticsConfirm, visible);
+
+    /// <summary>The mode page's usage data line: the current answer inked in (none before it is asked).</summary>
+    public void MarkAnalyticsConsent(bool asked, bool given)
+    {
+        analyticsOn?.EnableInClassList("langline__option--current", asked && given);
+        analyticsOff?.EnableInClassList("langline__option--current", asked && !given);
     }
 
     /// <summary>Shows the "Back to the modes?" card over the current screen.</summary>
@@ -493,6 +637,51 @@ public partial class AppUI : MonoBehaviour
         cityModeCount = Find<Label>("mode-city-count");
         Wire(Find<Button>("btn-mode-city"), () => ModeChosen?.Invoke(GameMode.InCity));
         Wire(Find<Button>("btn-mode-free"), () => ModeChosen?.Invoke(GameMode.Free));
+
+        analyticsOn = Find<Button>("btn-analytics-on");
+        analyticsOff = Find<Button>("btn-analytics-off");
+        Wire(analyticsOn, () => AnalyticsConsentChosen?.Invoke(true));
+        Wire(analyticsOff, () => AnalyticsConsentChosen?.Invoke(false));
+        analyticsConfirm = Find<VisualElement>("confirm-analytics");
+        Wire(Find<Button>("btn-analytics-yes"), () => AnalyticsConsentChosen?.Invoke(true));
+        Wire(Find<Button>("btn-analytics-no"), () => AnalyticsConsentChosen?.Invoke(false));
+        SetAnalyticsConfirmVisible(false);
+        askModeButton = Find<Button>("btn-mode-ask");
+        askModeStatus = Find<Label>("mode-ask-status");
+        Wire(askModeButton, () => AskChosen?.Invoke());
+
+        askHint = Find<Label>("ask-hint");
+        askAnswer = Find<ScrollView>("ask-answer");
+        askQuestion = Find<Label>("ask-question");
+        askAnswerText = Find<Label>("ask-answer-text");
+        askInputRow = Find<VisualElement>("ask-input-row");
+        askVoiceRow = Find<VisualElement>("ask-voice-row");
+        askVoiceNote = Find<Label>("ask-voice-note");
+        askVoiceButton = Find<Button>("btn-ask-voice");
+        Wire(askVoiceButton, () => AskVoiceClicked?.Invoke());
+        askMain = Find<VisualElement>("ask-main");
+        askInput = Find<TextField>("ask-input");
+        if (askInput != null)
+        {
+            askInput.textEdition.placeholder = Localization.Ui("ask.placeholder");
+            askInput.textEdition.hidePlaceholderOnFocus = true;
+            askInput.textEdition.hideMobileInput = false; // Android shows the typed text above its keyboard
+        }
+        Wire(Find<Button>("btn-ask-send"), () => AskSendClicked?.Invoke(askInput != null ? askInput.value : ""));
+        Wire(Find<Button>("btn-ask-cancel"), () => AskCancelInputClicked?.Invoke());
+        askHoldButton = Find<Button>("btn-ask-hold");
+        if (askHoldButton != null)
+        {
+            // Press and release, not a click: trickle-down, so they arrive before the button's own handling.
+            askHoldButton.RegisterCallback<PointerDownEvent>(_ => AskHoldStarted?.Invoke(), TrickleDown.TrickleDown);
+            askHoldButton.RegisterCallback<PointerUpEvent>(_ => AskHoldEnded?.Invoke(), TrickleDown.TrickleDown);
+            askHoldButton.RegisterCallback<PointerCancelEvent>(_ => AskHoldEnded?.Invoke(), TrickleDown.TrickleDown);
+            askHoldButton.RegisterCallback<PointerCaptureOutEvent>(_ => AskHoldEnded?.Invoke());
+        }
+        askTypeButton = Find<Button>("btn-ask-type");
+        Wire(askTypeButton, () => AskTypeClicked?.Invoke());
+        Wire(Find<Button>("btn-ask-edit"), () => AskEditClicked?.Invoke());
+        Wire(Find<Button>("btn-leave-from-ask"), () => LeaveModeClicked?.Invoke());
 
         startingDetail = Find<Label>("starting-detail");
         blockedTitle = Find<Label>("blocked-title");
@@ -574,10 +763,14 @@ public partial class AppUI : MonoBehaviour
         Wire(Find<Button>("btn-rotate-left-10"), () => Issue(AdjustCommand.Rotate, -10f));
         Wire(Find<Button>("btn-rotate-right-10"), () => Issue(AdjustCommand.Rotate, 10f));
         Wire(faceSouthButton, () => Issue(AdjustCommand.FaceSouth));
-        Wire(Find<Button>("btn-default-size"), () => Issue(AdjustCommand.DefaultSize));
-        Wire(Find<Button>("btn-max-size"), () => Issue(AdjustCommand.MaxSize));
+        readoutFrontLabel = Find<Label>("readout-front-label");
+        defaultSizeButton = Find<Button>("btn-default-size");
+        maxSizeButton = Find<Button>("btn-max-size");
+        Wire(defaultSizeButton, () => Issue(AdjustCommand.DefaultSize));
+        Wire(maxSizeButton, () => Issue(AdjustCommand.MaxSize));
         Wire(platformButton, () => Issue(AdjustCommand.TogglePlatform));
-        Wire(Find<Button>("btn-street-level"), () => Issue(AdjustCommand.StreetLevel));
+        streetLevelButton = Find<Button>("btn-street-level");
+        Wire(streetLevelButton, () => Issue(AdjustCommand.StreetLevel));
         Wire(Find<Button>("btn-base-on-ground"), () => Issue(AdjustCommand.BaseOnGround));
         Wire(Find<Button>("btn-done"), () => DoneClicked?.Invoke());
         seeThroughButton = Find<Button>("btn-see-through");
@@ -599,6 +792,7 @@ public partial class AppUI : MonoBehaviour
         collectPieceButton = Find<Button>("btn-collect-piece");
         occlusionButton = Find<Button>("btn-occlusion");
         leaveConfirm = Find<VisualElement>("confirm-leave");
+        leaveText = Find<Label>("leave-text");
         Wire(Find<Button>("btn-edit"), () => EditClicked?.Invoke());
         Wire(Find<Button>("btn-explore-progress"), () => ExploreProgressClicked?.Invoke());
         Wire(exploreActionButton, () => ExploreActionClicked?.Invoke());
@@ -606,6 +800,8 @@ public partial class AppUI : MonoBehaviour
         Wire(occlusionButton, () => OcclusionClicked?.Invoke());
         cityOcclusionButton = Find<Button>("btn-city-occlusion");
         Wire(cityOcclusionButton, () => OcclusionClicked?.Invoke());
+        cityBackdropButton = Find<Button>("btn-city-backdrop");
+        Wire(cityBackdropButton, () => BackdropClicked?.Invoke());
         Wire(Find<Button>("btn-leave-from-explore"), () => LeaveModeClicked?.Invoke());
         Wire(Find<Button>("btn-leave-confirm"), () => LeaveModeAnswered?.Invoke(true));
         Wire(Find<Button>("btn-leave-cancel"), () => LeaveModeAnswered?.Invoke(false));
@@ -626,7 +822,7 @@ public partial class AppUI : MonoBehaviour
 
     static bool IsCameraScreen(AppScreen screen) =>
         screen == AppScreen.Scan || screen == AppScreen.Adjust || screen == AppScreen.Explore ||
-        screen == AppScreen.CityAR;
+        screen == AppScreen.CityAR || screen == AppScreen.Ask;
 
     static void SetHint(Label hint, string text)
     {

@@ -262,6 +262,12 @@ public static class ModelTools
                     AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Project/Models/Arch/arch.fbx"));
                 arch.transform.SetParent(go.transform, false);
                 arch.transform.localPosition = new Vector3(-0.395f, 0.0147f, -0.19f);
+                // Sturdza's bust where ArchModel puts it (in front of the octagon, life size at x35).
+                var bust = preview.InstantiatePrefabInScene(
+                    AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Project/Models/Sturdza/Sturdza.prefab"));
+                bust.transform.SetParent(go.transform, false);
+                bust.transform.localPosition = new Vector3(-0.336f, 0.0147f, -0.0168f);
+                bust.transform.localScale = Vector3.one / 35f;
             }
             if (!string.IsNullOrEmpty(onlyChild))
                 foreach (Transform child in go.transform) child.gameObject.SetActive(child.name == onlyChild);

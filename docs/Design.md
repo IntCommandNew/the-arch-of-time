@@ -54,6 +54,7 @@ Secondary text is ink at 72 % (contrast about 5.7 : 1 on paper). Nothing is grey
   with the language line: its name, then both languages side by side, each named in its own language
   (English, Română), the current one inked in. A tap switches at once, and the page's texts come in again in
   the new language.
+  Under it, the same kind of line for usage data (Send, Don't send), with the current answer inked in.
 - **The slip** (every camera screen): one paper slip at the bottom with an ink edge. Its first line is what
   to do now; one main button fills its width; smaller actions sit in one row under it. Nothing floats
   elsewhere over the camera.
@@ -78,11 +79,24 @@ stays quiet.
 ## Motion
 
 One moment per action: the sheet rises from the bottom (280 ms), the answers slide in one by one, the
-finale's year fades down into place. No other animation in the interface.
+finale's year fades down into place. No other animation in the interface, except the guide's needle, which
+turns smoothly as the phone turns, like a real compass needle (it follows the phone; it never moves by itself).
+On the In Iasi guide, far from the target the dial is a compass while the phone lies flat, screen up: the
+cardinal points in Bodoni just outside the ring, and an ink needle towards the target. Held any other way, the
+dial says how to hold it. Close to the target it shows warmer / colder instead.
 
 In the scene, the arch never pops in or out. A missing piece stands by the academy as a see-through ghost; a
 collected piece lifts off and lands solid (1.4 s). In the finale the pieces rise one after another (1845),
-crumble from the top down (1890), the academy dissolves (1963), and both come back for the legacy.
+crumble from the top down (1890), the academy dissolves (1963), and both come back for the legacy. Mihail
+Sturdza's bust stands in front of the academy, his back to it, and is part of it: it never moves from its place and
+dissolves and comes back with the academy. Only his head and face come alive, and calmly: he nods as he starts
+speaking, his mouth follows his voice, he blinks and looks towards you; in Ask Sturdza he listens while you ask and
+thinks while the answer comes.
+
+In Iasi the academy can stand inside a backdrop (a switch at the academy, off at every launch): a box of grey
+pavement and clear sky around it that hides today's street and buildings. Only a circle of 5 m around the user
+fades out, so the real street stays under the user's feet and the box shows everywhere else. Seen from outside,
+the box fades in from its edges on the user's side, and the wall between the user and the academy stays clear; the walls fade into the real sky at their top. It can't be switched during the finale, which keeps it as it was.
 
 ## Rules for new screens
 
@@ -97,3 +111,5 @@ crumble from the top down (1890), the academy dissolves (1963), and both come ba
 - Turning the voice off pauses it where it is; turning it on carries on from there.
 - Text tells what is about to happen before it happens: a seal "will appear" when you go on, never "has appeared" before it has.
 - Backgrounds of full-screen overlays reach the screen's edges (the notch strip included).
+- A consent question (usage data) has no main action: both answers are plain buttons of the same weight, it says
+  what is sent and what never is, and where to change the answer. It is asked once, over the modes page.

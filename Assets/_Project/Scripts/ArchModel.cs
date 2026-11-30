@@ -17,6 +17,11 @@ using UnityEngine.Rendering;
 /// fade in and out with the shader's per-object dither (_PieceFade, "TheArchOfTime/Lit Near Fade"), on top of
 /// the academy's see-through while adjusting (the arch follows that too, being on the same material).
 /// While adjusting it shows its own footprint outline (arch_footprint.asset), like the academy's.
+///
+/// Mihail Sturdza's bust on its pedestal (Models/Sturdza/Sturdza.prefab) also stands by the academy, in both
+/// modes, always solid: in front of the octagon, his back to the academy, on the same street level as the arch
+/// (user, 29 Nov 2026). It is part of the academy for the finale: it stays through 1845 and 1890, dissolves
+/// with the academy in 1963 and comes back with it.
 /// </summary>
 public class ArchModel : MonoBehaviour
 {
@@ -29,6 +34,10 @@ public class ArchModel : MonoBehaviour
     [SerializeField] Mesh outlineMesh;
     [Tooltip("The academy's outline material (TheArchOfTime/Overlay).")]
     [SerializeField] Material outlineMaterial;
+    [Tooltip("Models/Sturdza/Sturdza.prefab: the bust on its pedestal, life size at scale 1, front -X.")]
+    [SerializeField] GameObject sturdzaPrefab;
+    [Tooltip("sturdza_footprint_academy.asset (FootprintBaker.BakeSturdza): his pedestal's outline while adjusting.")]
+    [SerializeField] Mesh sturdzaOutlineMesh;
 
     [Header("Where it stands, in the academy model's units (scale 1)")]
     [Tooltip("Its base centre: in front of the front wall (-X, at x = -0.243) by the poster boards, a gap from " +
@@ -40,6 +49,16 @@ public class ArchModel : MonoBehaviour
     [Tooltip("Street level: the arch stands here when the academy's base slab is hidden (In Iasi, Hide base); " +
              "on the floor (0) when the slab shows.")]
     [SerializeField] float streetLevel = 0.0147f;
+
+    [Header("Mihail Sturdza's bust, in the academy model's units (scale 1)")]
+    [Tooltip("Its pedestal's centre: in front of the octagon's middle window (z = -0.0168; the octagon's front " +
+             "reaches x = -0.296), at street level like the arch.")]
+    [SerializeField] Vector3 sturdzaPosition = new Vector3(-0.336f, 0f, -0.0168f);
+    [Tooltip("Turn around Y in degrees. 0 = he faces -X, away from the front wall (his back to the academy).")]
+    [SerializeField] float sturdzaYaw = 0f;
+    [Tooltip("His size in the academy's units: 1 / 35 = life size when the academy has its In Iasi size (x35). " +
+             "His outline and contact shadow are baked for this size (FootprintBaker.SturdzaBesideAcademy).")]
+    [SerializeField] float sturdzaScale = 1f / 35f;
 
     [Header("Looks")]
     [Tooltip("A missing piece: share of its pixels dropped (the see-through dither). 0 = solid, 1 = gone.")]
@@ -82,6 +101,8 @@ public class ArchModel : MonoBehaviour
     Transform model;                // the academy model the arch is attached to
     Transform root;                 // the arch
     Transform outline;
+    Transform sturdza;              // his bust, beside the academy
+    Transform sturdzaOutline;
     bool outlineVisible;
 
     // The academy's own renderers (for 1963), with their usual shadow casting.
@@ -94,6 +115,9 @@ public class ArchModel : MonoBehaviour
 
     /// <summary>The arch in the scene (null until an academy is placed).</summary>
     public Transform Root => root;
+
+    /// <summary>Mihail Sturdza's bust beside the academy (null until an academy is placed).</summary>
+    public Transform Sturdza => sturdza;
 
     /// <summary>The academy's fade (0 solid .. 1 dissolved, the 1963 finale); for ContactShadow.</summary>
     public float AcademyFade => academyFade;
@@ -130,6 +154,7 @@ public class ArchModel : MonoBehaviour
     {
         outlineVisible = visible;
         if (outline != null) outline.gameObject.SetActive(visible);
+        if (sturdzaOutline != null) sturdzaOutline.gameObject.SetActive(visible);
     }
 
     /// <summary>
@@ -180,7 +205,7 @@ public class ArchModel : MonoBehaviour
         }
     }
 
-    /// <summary>Finale, 1963: the academy dissolves (the arch is already gone).</summary>
+    /// <summary>Finale, 1963: the academy and Sturdza's bust dissolve (the arch is already gone).</summary>
     public void FinaleAcademyGone()
     {
         foreach (var part in parts)
@@ -191,7 +216,7 @@ public class ArchModel : MonoBehaviour
         FadeAcademy(1f, academySeconds);
     }
 
-    /// <summary>Finale, the legacy: the academy and the arch come back, as a memory.</summary>
+    /// <summary>Finale, the legacy: the academy, the bust and the arch come back, as a memory.</summary>
     public void FinaleMemory()
     {
         FadeAcademy(0f, academySeconds);
@@ -221,13 +246,19 @@ public class ArchModel : MonoBehaviour
     // Attaching to the placed academy
     void LateUpdate()
     {
-        var current = placement != null ? placement.Model : null;
+        var current = placement != null ? placement.AcademyModel : null;
         if (current != model) Attach(current);
         if (root == null) return;
 
         // Every frame, so position and yaw can be tried out live in the Inspector during Play mode.
         root.localPosition = position + Vector3.up * streetLevel; // with the slab shown too (user, 21 Nov 2026)
         root.localRotation = Quaternion.Euler(0f, yaw, 0f);
+        if (sturdza != null)
+        {
+            sturdza.localPosition = sturdzaPosition + Vector3.up * streetLevel;
+            sturdza.localRotation = Quaternion.Euler(0f, sturdzaYaw, 0f);
+            sturdza.localScale = Vector3.one * sturdzaScale;
+        }
         float now = Time.unscaledTime;
         foreach (var part in parts)
         {
@@ -249,17 +280,30 @@ public class ArchModel : MonoBehaviour
         model = newModel;
         root = null;
         outline = null;
+        sturdza = null;
+        sturdzaOutline = null;
         academyRenderers = null;
         academyFade = 0f;
         academyAnimating = false;
         for (int i = 0; i < parts.Length; i++) parts[i] = null;
         if (model == null || archPrefab == null) return;
 
-        // The academy's renderers, before the arch is added under the model.
-        var all = model.GetComponentsInChildren<Renderer>(true);
+        // The academy's renderers, before the arch is added under the model; the bust fades with them.
         var list = new System.Collections.Generic.List<Renderer>();
-        foreach (var r in all)
-            if (r.sharedMaterial != null && r.sharedMaterial.shader.name == FadeShader) list.Add(r);
+        AddFadeRenderers(model, list);
+        if (sturdzaPrefab != null)
+        {
+            var bust = Instantiate(sturdzaPrefab, model, false);
+            bust.name = "Sturdza";
+            sturdza = bust.transform;
+            sturdza.localPosition = sturdzaPosition + Vector3.up * streetLevel;
+            sturdza.localRotation = Quaternion.Euler(0f, sturdzaYaw, 0f);
+            sturdza.localScale = Vector3.one * sturdzaScale;
+            AddFadeRenderers(sturdza, list);
+            if (sturdzaOutlineMesh != null && outlineMaterial != null)
+                sturdzaOutline = CreateOutline("Sturdza Outline", sturdzaOutlineMesh, sturdza,
+                                               0.0006f / Mathf.Max(0.0001f, sturdzaScale));
+        }
         academyRenderers = list.ToArray();
         academyShadows = new ShadowCastingMode[academyRenderers.Length];
         for (int i = 0; i < academyRenderers.Length; i++) academyShadows[i] = academyRenderers[i].shadowCastingMode;
@@ -280,19 +324,24 @@ public class ArchModel : MonoBehaviour
             parts[i] = new Part { transform = child, renderers = child.GetComponentsInChildren<Renderer>(true) };
         }
         if (outlineMesh != null && outlineMaterial != null)
-        {
-            var line = new GameObject("Arch Outline");
-            line.transform.SetParent(root, false);
-            line.transform.localPosition = new Vector3(0f, 0.0006f, 0f);
-            line.AddComponent<MeshFilter>().sharedMesh = outlineMesh;
-            var r = line.AddComponent<MeshRenderer>();
-            r.sharedMaterial = outlineMaterial;
-            r.shadowCastingMode = ShadowCastingMode.Off;
-            r.receiveShadows = false;
-            outline = line.transform;
-            outline.gameObject.SetActive(outlineVisible);
-        }
+            outline = CreateOutline("Arch Outline", outlineMesh, root, 0.0006f);
         ShowProgress(animate: false);
+    }
+
+    /// A gold outline on the ground under parent (the Overlay material draws it over everything), shown while
+    /// adjusting.
+    Transform CreateOutline(string name, Mesh mesh, Transform parent, float height)
+    {
+        var line = new GameObject(name);
+        line.transform.SetParent(parent, false);
+        line.transform.localPosition = new Vector3(0f, height, 0f);
+        line.AddComponent<MeshFilter>().sharedMesh = mesh;
+        var r = line.AddComponent<MeshRenderer>();
+        r.sharedMaterial = outlineMaterial;
+        r.shadowCastingMode = ShadowCastingMode.Off;
+        r.receiveShadows = false;
+        line.SetActive(outlineVisible);
+        return line.transform;
     }
 
     // Animation
@@ -370,6 +419,12 @@ public class ArchModel : MonoBehaviour
             r.shadowCastingMode = part.fade < 0.1f ? ShadowCastingMode.On : ShadowCastingMode.Off;
             SetFade(r, part.fade);
         }
+    }
+
+    static void AddFadeRenderers(Transform parent, System.Collections.Generic.List<Renderer> list)
+    {
+        foreach (var r in parent.GetComponentsInChildren<Renderer>(true))
+            if (r.sharedMaterial != null && r.sharedMaterial.shader.name == FadeShader) list.Add(r);
     }
 
     void FadeAcademy(float to, float seconds)

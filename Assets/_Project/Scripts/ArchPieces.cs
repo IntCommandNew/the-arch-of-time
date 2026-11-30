@@ -404,6 +404,8 @@ public class ArchPieces : MonoBehaviour
                 }
                 Debug.Log($"[ArchPieces] {kind} {collected} collected ({Mode} mode): {Collected} / {Total} pieces.");
                 Changed?.Invoke();
+                Analytics.Capture("item_collected", Analytics.Props("kind", kind.ToString().ToLowerInvariant(),
+                    "index", collected, "pieces_collected", Collected));
                 ItemCollected?.Invoke(kind, collected);
             }
             return;

@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Anthropic" Version="13.14.0" />
+  </ItemGroup>
+
+  <!-- The sources Sturdza answers from: copied here by deploy.ps1 (git-ignored), shipped next to the server. -->
+  <ItemGroup>
+    <None Include="Sources/**" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>

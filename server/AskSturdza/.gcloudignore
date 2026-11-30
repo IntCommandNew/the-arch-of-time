@@ -1,0 +1,6 @@
+# What "gcloud run deploy --source" leaves out of the upload. Without this file gcloud would use the repository's
+# .gitignore, which leaves out Sources/ (the texts Sturdza answers from): they must be uploaded.
+bin/
+obj/
+Properties/
+.gcloudignore

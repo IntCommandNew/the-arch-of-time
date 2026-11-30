@@ -3,7 +3,7 @@
   "academySite": { "latitude": 47.166042, "longitude": 27.578239 },
   "greeting": {
     "speaker": { "en": "Mihail Sturdza, Prince of Moldavia", "ro": "Mihail Sturdza, domnul Moldovei" },
-    "title": { "en": "Welcome, new student", "ro": "Bine ai venit, student nou" },
+    "title": { "en": "Welcome, new visitor", "ro": "Bine ai venit, noule vizitator" },
     "text": {
       "en": "Welcome to the Academia Mihăileană! It is the year 1835, and today our academy opens its doors here, in the houses of Petrache Cazimir, next to the Tălpălari Church. One day the academy will grow across the street, and an arch of carved stone will join its two houses. The four pieces of that arch are hidden in the places of our story, all over Iași. Find them, learn what each place remembers, and help me raise the arch.",
       "ro": "Bine ai venit la Academia Mihăileană! Suntem în anul 1835, iar astăzi academia noastră își deschide porțile aici, în casele lui Petrache Cazimir, lângă Biserica Tălpălari. Într-o zi, academia va crește peste drum, iar un arc din piatră cioplită îi va uni cele două case. Cele patru piese ale acestui arc sunt ascunse în locurile poveștii noastre, prin tot Iașul. Găsește-le, află ce își amintește fiecare loc și ajută-mă să înalț arcul."
@@ -293,8 +293,8 @@
     "letter": {
       "title": { "en": "A letter from the prince", "ro": "O scrisoare de la domn" },
       "text": {
-        "en": "My dear student, you have found every seal and every secret of our academy. Few know its story as well as you do now. The stones are gone, but what was learned here was never demolished. Carry it further. Your prince, Mihail Sturdza.",
-        "ro": "Dragul meu student, ai găsit fiecare sigiliu și fiecare secret al academiei noastre. Puțini îi cunosc povestea atât de bine cum o cunoști tu acum. Pietrele s-au dus, dar ceea ce s-a învățat aici nu a fost demolat niciodată. Du-l mai departe. Al tău domn, Mihail Sturdza."
+        "en": "My dear visitor, you have found every seal and every secret of our academy. Few know its story as well as you do now. The stones are gone, but what was learned here was never demolished. Carry it further. Your prince, Mihail Sturdza.",
+        "ro": "Dragul meu vizitator, ai găsit fiecare sigiliu și fiecare secret al academiei noastre. Puțini îi cunosc povestea atât de bine cum o cunoști tu acum. Pietrele s-au dus, dar ceea ce s-a învățat aici nu a fost demolat niciodată. Du-l mai departe. Al tău domn, Mihail Sturdza."
       }
     }
   }

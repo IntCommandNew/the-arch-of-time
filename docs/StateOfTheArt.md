@@ -1,6 +1,6 @@
 # The Arch of Time
 
-**- An Android AR quest in which you become a student of the lost Academia Mihăileană, the forerunner of UAIC, and search the real streets of Iași for the pieces of its demolished arch, to see the academy rise again where it stood. -**
+**- An Android AR quest in which you are welcomed as a visitor to the lost Academia Mihăileană, the forerunner of UAIC, and search the real streets of Iași for the pieces of its demolished arch, to see the academy rise again where it stood. -**
 
 Team members: _Iacob David-Gabriel_
 
@@ -12,7 +12,7 @@ Team members: _Iacob David-Gabriel_
 The Academia Mihăileană, inaugurated in Iași in 1835 and the forerunner of today's Alexandru Ioan Cuza University, no longer exists: the stone arch that connected its two buildings was demolished in 1890, and the main building in 1963. Today there are streets and apartment buildings where it stood, and most people walking by, including UAIC's own students, have never heard of it. Plaques, articles and old photos exist, but they cannot show what the place looked like or make anyone care about it.
 
 **(2) How.**
-The Arch of Time turns the history of the academy into a location-based AR quest. The user is welcomed as a new student and sees the academy, at full scale and on its original spot, as it was before the arch existed. Guided by riddles, hints and a hot/cold indicator, they walk through Iași to places linked to the academy's story; at each destination, geospatial AR reveals a scene, a piece of the arch to collect, new knowledge to unlock and a few questions to answer. With all the pieces collected, they return to the academy, place the arch, and watch history unfold: the arch and finally the academy are demolished by time. An AI narrator tells the story and answers questions using only a curated historical knowledge source, so the information stays accurate.
+The Arch of Time turns the history of the academy into a location-based AR quest. The user is welcomed as a new visitor and sees the academy, at full scale and on its original spot, as it was before the arch existed. Guided by riddles, hints and a hot/cold indicator, they walk through Iași to places linked to the academy's story; at each destination, geospatial AR reveals a scene, a piece of the arch to collect, new knowledge to unlock and a few questions to answer. With all the pieces collected, they return to the academy, place the arch, and watch history unfold: the arch and finally the academy are demolished by time. An AI narrator tells the story and answers questions using only a curated historical knowledge source, so the information stays accurate.
 
 **(3) What is different.**
 Most heritage apps let you look at a reconstruction and read about it; The Arch of Time makes you earn it. It combines a city quest (like Pokémon GO) with real, sourced history (like Google Arts & Culture) and places it exactly where the history happened (like MauAR), with an emotional ending in which the user's own work is undone by time. A free placement mode lets anyone play the whole story outside Iași.
@@ -84,7 +84,7 @@ flowchart TD
     B -->|In Iasi| C[Geospatial mode]
     B -->|Anywhere| D[Free placement mode:<br/>place, scale, rotate scenes]
 
-    C --> E[Welcome at the academy's original site:<br/>greeted as a new student]
+    C --> E[Welcome at the academy's original site:<br/>greeted as a new visitor]
     D --> E
     E --> F[The academy appears as in 1835,<br/>without the arch]
     F --> G[Narrator starts the quest:<br/>find the lost pieces of the arch]
