@@ -81,9 +81,10 @@ public partial class AppUI
 
     Label finaleYear;
 
-    /// <summary>True while a sheet, the quiz or the progress view covers the current screen.</summary>
+    /// <summary>True while a sheet, the quiz, progress, the map, the photo or the menu covers the screen.</summary>
     public bool BaseCovered =>
-        IsOpen(questSheet) || IsOpen(questQuiz) || IsOpen(questProgress) || IsOpen(questMap);
+        IsOpen(questSheet) || IsOpen(questQuiz) || IsOpen(questProgress) || IsOpen(questMap) || IsOpen(photoPreview) ||
+        menuOpen;
 
     public bool IsSheetOpen => IsOpen(questSheet);
     public bool IsQuizOpen => IsOpen(questQuiz);
@@ -238,6 +239,11 @@ public partial class AppUI
             button.EnableInClassList("answer--right", i == right);
             button.EnableInClassList("answer--wrong", i == chosen && i != right);
             button.EnableInClassList("answer--dim", i != chosen && i != right);
+            // A word as well as the colour (colour alone is not enough)
+            string tag = i == right ? Localization.Ui("quiz.tagRight")
+                : i == chosen ? Localization.Ui("quiz.tagWrong") : null;
+            var label = quizAnswerTexts[i];
+            if (tag != null && label != null) label.text = tag + ": " + label.text;
         }
         if (quizFeedback != null)
         {

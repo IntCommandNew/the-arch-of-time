@@ -68,6 +68,9 @@ public class PlacementController : MonoBehaviour
     public Transform Model => model;
     /// <summary>The placed model when it is the academy, else null.</summary>
     public Transform AcademyModel => Kind == PlacedKind.Academy ? model : null;
+
+    /// <summary>The AR camera (the user's view).</summary>
+    public Camera ArCamera => arCamera;
     public PlacedKind Kind { get; private set; } = PlacedKind.Academy;
 
     /// <summary>Chooses the model the next Place puts down (ignored while a model is placed).</summary>

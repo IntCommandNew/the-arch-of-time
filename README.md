@@ -44,16 +44,84 @@ The Arch of Time turns this lost history into a location-based AR quest. Welcome
   - **1890**: the arch is demolished
   - **1963**: the academy is demolished
 - **AI narrator** _(done in week 9: the Ask Sturdza mode)_: guides the user through the story and answers questions only from a curated historical knowledge source, so answers stay historically accurate.
-- **"Then & Now" photo** with the academy behind you, ready to share.
+- **"Then & Now" photo** _(done in week 10)_: a photo of the academy today, printed under an engraving of it as it was, ready to share.
 - **Languages**: English by default, with Romanian support. Other languages are planned to be supported.
 
-**Status as of week 9:** all the planned content is in the app except the "Then & Now" photo at the end of a completed mode, which is the last piece still to be made. After it, the work goes into improving the app: refining the 3D models, better animations, a better interface and user experience, support for other major languages, technical improvements and extensive testing with other users.
+**Status as of week 10:** all the planned content is in the app, with the "Then & Now" photo added this week. The work now goes into improving the app: refining the 3D models (Mihail Sturdza's bust was remade this week), better animations, a better interface and user experience (a first usability study with simulated users was made and acted on this week), support for other major languages, technical improvements and extensive testing with real users.
+
+### Part of a larger project
+
+The Arch of Time is one piece of a larger project: a mobile app for the Alexandru Ioan Cuza University of Iași (UAIC) that takes people on a journey through some of UAIC's historical places, such as the Academia Mihăileană. The app was requested by UAIC's Faculty of History, and the UAIC Museum contributed the materials for all of its planned places and experiences. It is made with students in mind, but designed to suit visitors of all ages and backgrounds. The larger app does not have a name yet.
+
+The Arch of Time was adapted from that larger project so that it could be developed and presented for a university course. It is a demo of how one of those places, and the experience around it, can play out.
+
+What this means for this repository:
+
+- **For now, both projects continue here, together.** The next step is to smooth out the experience built so far, and that work is needed by both projects, so they are not separated yet.
+- **This project is gradually moving towards the larger app's model.**
+- **Later, the work moves to a separate repository** made for the larger app. Some of what was built here may not make it into the larger app, but it remains part of The Arch of Time, and this repository remains its record.
 
 ## Weekly progress
 
 Each week we add what is new, a video of the new features, and screenshots where applicable.
 
 <!-- Copy this block for each new week, newest week on top -->
+
+### Week 10: The Then & Now photo, a marble Sturdza and a study with simulated users
+
+**What's new**
+
+- **The "Then & Now" photo**, the last piece of the planned content. Once a quest mode is complete, take a photo with the academy in the camera view:
+  - The app prints it as one page in its printed style: above, the academy as it was (1845 to 1890), drawn from its 3D model as an engraving in ink; below, your photo of today, with the date.
+  - The print is saved to the phone's gallery and can be shared. The app checks that the academy is in view before it takes the photo.
+- **Mihail Sturdza remade as a living marble statue**, after the feedback that the coloured bust looked a bit unsettling:
+  - The 3D model was made by the author with Meshy from a reference image made with ChatGPT, then reworked in Blender (eyes, an opening mouth with teeth, face shapes, a rig and animations).
+  - His mouth now follows the sounds of his voice in both languages, and he blinks and glances around, meeting your eyes from time to time.
+- **Ask Sturdza** is now ready when you are: opening the mode wakes up the server, so the first answer comes as fast as the next ones (the delay explained under the week 9 video). You can also tap one of the example questions, and when his records are silent he suggests what he can tell you instead.
+- **First steps towards the larger app** (see [Part of a larger project](#part-of-a-larger-project)):
+  - A new first page with the university's historic places. Only the Academia Mihăileană is open for now, and the app suggests the open place nearest to you that you have not completed yet.
+  - A settings page, opened by a gear, for the language, the voice and the usage statistics.
+  - One "Menu" button on every play screen, with the progress, the display switches, the settings and leaving the mode, so fewer buttons cover the camera view.
+- **A usability study with simulated users** ([docs/ux-study](docs/ux-study/README.md)): AI played seven different users of the app (a student, a retired engineer, a foreign tourist, a teacher, a 12-year-old, a visitor with low vision and a developer), walking through every screen in English and Romanian, and wrote down where they got stuck. It is a simulation, not a test with real people, but it pointed to real problems, and the app was improved after it:
+  - Clearer texts: how long each mode takes and how far you walk, plain steps instead of numbers while the camera finds where you are in Iași, a "Continue" line when you come back, and the Anywhere mode's own greeting and finale.
+  - A short "Who was Mihail Sturdza?" card, and a card that explains the camera and location permissions before Android asks for them.
+  - Larger small texts, words as well as colours on the quiz answers, one retry of the missed questions, and a short vibration when a piece or a seal is in the aim.
+  - One voice switch in the settings and a one-time suggestion to use headphones.
+
+**Video**
+
+https://github.com/user-attachments/assets/23a85b1e-81ee-4f30-8b25-37992d176778
+
+https://github.com/user-attachments/assets/81fe8adb-5a04-462b-ad89-3c5d16fdeb0d
+
+Both videos have sound. The first one shows the whole app from start to end, with this week's new screens and features. The second one shows the Ask Sturdza mode with the new marble Sturdza. Both show the changes made after the usability study.
+
+**Screenshots**
+
+A Then & Now photo, made at home after completing a quest mode:
+
+<img src="docs/screenshots/week10_then_and_now_photo.jpg" width="360">
+
+_This is not a screenshot: it is a capture made with the app's own systems. After a quest mode is completed, the app takes a photo of the academy in the camera view and prints it under an engraving of the academy as it was (1845 to 1890), then saves it to the phone's gallery or shares it._
+
+**AI prompt logs**
+
+Every prompt given to an AI tool this week and what was done after it (see [AI usage](docs/AIUsage.md)):
+
+- [Claude Code 01](docs/prompts/LogPromptWeek10_Code01.md): waking the Ask Sturdza server when the mode opens
+- [Claude Code 02](docs/prompts/LogPromptWeek10_Code02.md): the Then & Now photo
+- [Claude Code 03](docs/prompts/LogPromptWeek10_Code03.md): the Then & Now photo, saving and sharing
+- [Claude Code 04](docs/prompts/LogPromptWeek10_Code04.md): the Then & Now photo, usage statistics
+- [Claude Code 05](docs/prompts/LogPromptWeek10_Code05.md): the larger project, the places page
+- [Claude Code 06](docs/prompts/LogPromptWeek10_Code06.md): the settings page and the play menu
+- [Claude Code 07](docs/prompts/LogPromptWeek10_Code07.md): Sturdza remade as a marble statue: clean-up, eyes, head and mouth
+- [Claude Code 08](docs/prompts/LogPromptWeek10_Code08.md): the marble Sturdza's lips, teeth and face shapes
+- [Claude Code 09](docs/prompts/LogPromptWeek10_Code09.md): the marble Sturdza's rig, animations, lip sync and glances in the app
+- [Claude Code 10](docs/prompts/LogPromptWeek10_Code10.md): planning the usability study with simulated users
+- [Claude Code 11](docs/prompts/LogPromptWeek10_Code11.md): a first attempt at the study (stopped by the usage limit)
+- [Claude Code 12](docs/prompts/LogPromptWeek10_Code12.md): the usability study, run 1
+- [Claude Code 13](docs/prompts/LogPromptWeek10_Code13.md): the fixes after the study
+- [Claude Code 14](docs/prompts/LogPromptWeek10_Code14.md): this week's videos and photo, the push
 
 ### Week 9: Ask Sturdza, his animated bust and a backdrop for the academy
 

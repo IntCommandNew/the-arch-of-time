@@ -38,6 +38,7 @@ public class QuestContent
         public LocalizedText speaker;
         public LocalizedText title;
         public LocalizedText text;
+        public LocalizedText textFree; // optional: the text for "Anywhere" (the academy is beside the visitor)
     }
 
     [Serializable]
@@ -76,6 +77,7 @@ public class QuestContent
     public class Finale
     {
         public LocalizedText intro;
+        public LocalizedText introFree; // optional: the intro for "Anywhere"
         public FinaleStep[] steps;
         public LocalizedText legacy;
         public SecretCard letter;

@@ -1,0 +1,120 @@
+/* The Then & Now print (PhotoPrint.uxml): a page of Iasi's printed matter of the period (docs/Design.md), laid out
+   at its own size (PhotoPrint.cs: 1200 px wide), not on the phone's screen. Ink on paper only: the two pictures
+   carry the colour. Centred like the app's title page. Each picture sits in a plate mark (a fine ink line with
+   paper inside it, as an engraving leaves in the sheet); the two years under them say then and now without labels.
+   Sizes in pixels of the print. */
+
+.print {
+    width: 100%;
+    height: 100%;
+    padding: 64px 72px 56px 72px;
+    background-color: rgb(230, 223, 204);
+    align-items: stretch;
+}
+
+/* The thick-and-thin rule over a printed article (Albina Romaneasca). */
+.print__rule {
+    margin: 0 0 36px 0;
+}
+
+.print__rule-thick {
+    height: 8px;
+    background-color: rgb(34, 27, 22);
+}
+
+.print__rule-thin {
+    height: 2px;
+    margin-top: 6px;
+    background-color: rgb(34, 27, 22);
+}
+
+.print__title {
+    margin: 0;
+    padding: 0;
+    -unity-font-definition: url("Fonts/BodoniModa-Display.ttf");
+    font-size: 84px;
+    color: rgb(34, 27, 22);
+    -unity-text-align: middle-center;
+    white-space: normal;
+}
+
+.print__place {
+    margin: 4px 0 44px 0;
+    padding: 0;
+    -unity-font-definition: url("Fonts/EBGaramond-Variable.ttf");
+    font-size: 42px;
+    color: rgba(34, 27, 22, 0.72);
+    -unity-text-align: middle-center;
+}
+
+/* The plate mark: an ink line, then paper, then the picture. */
+.print__plate {
+    padding: 14px;
+    border-width: 2px;
+    border-color: rgb(34, 27, 22);
+}
+
+.print__image {
+    -unity-background-scale-mode: scale-and-crop;
+}
+
+/* The engraving is drawn at 16 : 10 (ThenPlate, 1600 x 1000), about the building's own shape: 1024 x 640 inside
+   the plate mark. */
+.print__image--then {
+    height: 640px;
+}
+
+/* The photo takes the rest of the page, cropped to it from the middle. Both grow from nothing: an element with a
+   background image otherwise takes the image's own size (the phone's photo is 2340 px tall) and pushes the page
+   apart. */
+.print__plate--now {
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0;
+    min-height: 0;
+}
+
+.print__image--now {
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0;
+    min-height: 0;
+}
+
+/* Then and now as figures: Bodoni's poster cut, like the finale's years. */
+.print__years {
+    margin: 20px 0 0 0;
+    padding: 0;
+    -unity-font-definition: url("Fonts/BodoniModa-Poster.ttf");
+    font-size: 88px;
+    color: rgb(34, 27, 22);
+    -unity-text-align: middle-center;
+}
+
+.print__caption {
+    margin: 0 0 40px 0;
+    padding: 0;
+    -unity-font-definition: url("Fonts/EBGaramond-Variable.ttf");
+    font-size: 40px;
+    color: rgba(34, 27, 22, 0.72);
+    -unity-text-align: middle-center;
+    white-space: normal;
+}
+
+/* A short rule closing the page, then the app's name, quietly. */
+.print__end {
+    width: 160px;
+    height: 2px;
+    margin: 0 0 20px 0;
+    align-self: center;
+    background-color: rgb(34, 27, 22);
+}
+
+.print__footer {
+    margin: 0;
+    padding: 0;
+    -unity-font-definition: url("Fonts/EBGaramond-Variable.ttf");
+    font-size: 32px;
+    color: rgba(34, 27, 22, 0.72);
+    -unity-text-align: middle-center;
+}

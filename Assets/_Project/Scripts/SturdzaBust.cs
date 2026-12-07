@@ -1,14 +1,18 @@
 using UnityEngine;
 
 /// <summary>
-/// Brings Mihail Sturdza's bust to life. It is on Sturdza.prefab, so the bust beside the academy (both quest modes)
-/// and the one placed in Ask Sturdza both have it. It never moves or turns the bust itself, only his head and face:
+/// Brings Mihail Sturdza's marble bust to life. It is on Sturdza.prefab, so the bust beside the academy (both quest
+/// modes) and the one placed in Ask Sturdza both have it. It never moves or turns the bust itself, only his head
+/// and face:
 /// - the head's animations (Animator on "Model", Sturdza.controller): Idle; Talk while his voice is heard (his
 ///   recorded lines through the Narrator, his answers through AskVoice), with a Nod as he starts; Listen while the
 ///   visitor asks and Think while the answer is on its way (Ask Sturdza, AppController.SturdzaCue);
-/// - the mouth (shape keys), from the loudness and brightness of his voice while it plays: the jaw opens with the
-///   loudness, the lips round on dark sounds and widen on bright ones, and press together in the short silences;
-/// - blinks now and then, and his eyes turned a little towards the camera (after the Animator, in LateUpdate).
+/// - lip sync: the vowel shapes (V_A, V_E, V_I, V_O, V_U) from the first two formants of his voice while it plays,
+///   opened with its loudness (+ a little Jaw_Open on top); V_F on hissing sounds (f, v, s); V_Closed (lips
+///   together) in the short silences;
+/// - his eyes (after the Animator, in LateUpdate): they look around and meet the camera's in spells, more while he
+///   speaks or listens, with quick saccades; blinks at random moments and now and then with a glance;
+/// - brows and a slight smile with the speech and the cue.
 /// </summary>
 public class SturdzaBust : MonoBehaviour
 {
@@ -22,14 +26,14 @@ public class SturdzaBust : MonoBehaviour
     [SerializeField] float nodEvery = 10f;
 
     [Header("Mouth (0 to 1 of each shape key)")]
-    [Tooltip("The jaw's opening on his loudest sounds.")]
-    [SerializeField] float jawMax = 0.8f;
-    [Tooltip("How round the lips get on dark sounds (o, u).")]
-    [SerializeField] float roundMax = 0.55f;
-    [Tooltip("How wide the lips get on bright sounds (e, i).")]
-    [SerializeField] float wideMax = 0.5f;
+    [Tooltip("How far the vowel shapes go on his loudest sounds.")]
+    [SerializeField] float vowelMax = 1f;
+    [Tooltip("Extra jaw opening on his loudest sounds, on top of the vowel shapes (user, 6 Dec 2026: open more).")]
+    [SerializeField] float jawBoost = 0.35f;
+    [Tooltip("How far the f / v shape goes on hissing sounds.")]
+    [SerializeField] float fricativeMax = 0.7f;
     [Tooltip("How much the lips press together in the short silences while he speaks.")]
-    [SerializeField] float pressMax = 0.35f;
+    [SerializeField] float closedMax = 0.6f;
     [Tooltip("Below this share of his recent loudness the mouth closes.")]
     [SerializeField] float silence = 0.12f;
 
@@ -38,13 +42,36 @@ public class SturdzaBust : MonoBehaviour
     [SerializeField] Vector2 blinkEvery = new Vector2(2.5f, 6f);
     [Tooltip("Seconds a blink takes (closing and opening).")]
     [SerializeField] float blinkLength = 0.2f;
-    [Tooltip("Largest turn of the eyes towards the camera, in degrees.")]
-    [SerializeField] float lookMax = 12f;
-    [Tooltip("The eyes follow the camera only while it is within this angle of his face's front, in degrees.")]
+    [Tooltip("Largest turn of the eyes from the face's front, in degrees.")]
+    [SerializeField] float lookMax = 14f;
+    [Tooltip("He can meet the camera's eyes only while it is within this angle of his face's front, in degrees.")]
     [SerializeField] float lookCone = 70f;
+    [Tooltip("Share of the glances that meet the camera while he speaks or listens.")]
+    [SerializeField] float contactTalking = 0.65f;
+    [Tooltip("Share of the glances that meet the camera while he is quiet.")]
+    [SerializeField] float contactQuiet = 0.35f;
+    [Tooltip("Seconds a look at the camera lasts, at random within this range.")]
+    [SerializeField] Vector2 contactHold = new Vector2(1.2f, 3.5f);
+    [Tooltip("Seconds a look elsewhere lasts, at random within this range.")]
+    [SerializeField] Vector2 awayHold = new Vector2(0.8f, 2.5f);
+    [Tooltip("How far he looks elsewhere: degrees to the sides (x) and up or down (y).")]
+    [SerializeField] Vector2 awayRange = new Vector2(12f, 7f);
+    [Tooltip("Chance of a blink when his eyes jump to a new place.")]
+    [SerializeField] float blinkOnGlance = 0.35f;
 
     const int Samples = 256;
-    const int Bins = 512;
+    const int Bins = 1024;
+
+    // Vowel formants of a man's voice (F1, F2 in Hz), close enough for English and Romanian.
+    static readonly Vector2[] Formants =
+    {
+        new Vector2(730f, 1150f), // a
+        new Vector2(530f, 1800f), // e
+        new Vector2(290f, 2250f), // i
+        new Vector2(560f, 880f),  // o
+        new Vector2(320f, 860f),  // u
+    };
+    static readonly string[] VowelShapes = { "V_A", "V_E", "V_I", "V_O", "V_U" };
 
     // The scene's voices and the app (found once; the bust is made at runtime, so they can't be assigned).
     static Narrator narrator;
@@ -56,18 +83,32 @@ public class SturdzaBust : MonoBehaviour
     SkinnedMeshRenderer face;
     Transform model, head, eyeLeft, eyeRight;
     Vector3 eyeLeftForward, eyeRightForward; // each eye's forward, in its own space (from the rest pose)
-    Vector3 headForward;                     // the face's front, in the head's space (from the rest pose)
-    int jawOpen, mouthRound, mouthWide, mouthPress, smile, browRaise, browFrown, blinkLeft, blinkRight;
+    Quaternion eyeLeftRest, eyeRightRest;    // each eye's local rotation in the rest pose
+    Vector3 headForward, headUp;             // the face's front and up, in the head's space
+    readonly int[] vowelIndex = new int[5];
+    int jawIndex, closedIndex, fricativeIndex, smile, browRaise, browFrown, blinkLeft, blinkRight;
+    int[] resetIndex = new int[0];           // the lip shapes kept at 0 (the visemes include them)
 
     readonly float[] samples = new float[Samples];
     readonly float[] spectrum = new float[Bins];
+    readonly float[] envelope = new float[Bins];
+    readonly float[] vowelWeight = new float[5];
+    readonly float[] vowelShare = { 0.2f, 0.2f, 0.2f, 0.2f, 0.2f };
+    readonly float[] vowelNear = new float[5];
     string state;
-    bool wasTalking;
+    bool wasTalking, talkingNow;
+    Cue cueNow;
     float lastNod = -999f, nodUntil, nodLength = 1.5f;
     float loudest = 0.05f;   // his recent loudness (RMS), slowly forgotten
-    float jaw, round, wide, press, raise, frown, smiling, look;
-    float brightness = 0.4f;
+    float jaw, closed, fricative, raise, frown, smiling;
     float nextBlink, blinkStart = -1f;
+
+    // Gaze
+    bool lookingAtCamera;
+    float glanceUntil;
+    Vector2 awayAngles;      // the current look elsewhere: degrees to his left (+) / right and up (+) / down
+    Vector3 gaze;            // where the eyes point now (world direction)
+    bool gazeReady;
 
     void Awake()
     {
@@ -83,20 +124,37 @@ public class SturdzaBust : MonoBehaviour
         if (face != null)
         {
             var mesh = face.sharedMesh;
-            jawOpen = mesh.GetBlendShapeIndex("Jaw_Open");
-            mouthRound = mesh.GetBlendShapeIndex("Mouth_Round");
-            mouthWide = mesh.GetBlendShapeIndex("Mouth_Wide");
-            mouthPress = mesh.GetBlendShapeIndex("Mouth_Press");
+            for (int i = 0; i < VowelShapes.Length; i++) vowelIndex[i] = mesh.GetBlendShapeIndex(VowelShapes[i]);
+            jawIndex = mesh.GetBlendShapeIndex("Jaw_Open");
+            closedIndex = mesh.GetBlendShapeIndex("V_Closed");
+            fricativeIndex = mesh.GetBlendShapeIndex("V_F");
             smile = mesh.GetBlendShapeIndex("Smile_Slight");
             browRaise = mesh.GetBlendShapeIndex("Brow_Raise");
             browFrown = mesh.GetBlendShapeIndex("Brow_Frown");
             blinkLeft = mesh.GetBlendShapeIndex("Blink_L");
             blinkRight = mesh.GetBlendShapeIndex("Blink_R");
+            resetIndex = new[]
+            {
+                mesh.GetBlendShapeIndex("Mouth_Round"), mesh.GetBlendShapeIndex("Mouth_Wide"),
+                mesh.GetBlendShapeIndex("Mouth_Press"),
+            };
         }
         // In the rest pose (before the Animator runs) the eyes look straight ahead: the model's front (+Z).
-        if (eyeLeft != null) eyeLeftForward = Quaternion.Inverse(eyeLeft.rotation) * model.forward;
-        if (eyeRight != null) eyeRightForward = Quaternion.Inverse(eyeRight.rotation) * model.forward;
-        if (head != null) headForward = Quaternion.Inverse(head.rotation) * model.forward;
+        if (eyeLeft != null)
+        {
+            eyeLeftForward = Quaternion.Inverse(eyeLeft.rotation) * model.forward;
+            eyeLeftRest = eyeLeft.localRotation;
+        }
+        if (eyeRight != null)
+        {
+            eyeRightForward = Quaternion.Inverse(eyeRight.rotation) * model.forward;
+            eyeRightRest = eyeRight.localRotation;
+        }
+        if (head != null)
+        {
+            headForward = Quaternion.Inverse(head.rotation) * model.forward;
+            headUp = Quaternion.Inverse(head.rotation) * model.up;
+        }
         if (animator != null)
         {
             animator.applyRootMotion = false;
@@ -107,18 +165,23 @@ public class SturdzaBust : MonoBehaviour
         nextBlink = Time.time + Random.Range(blinkEvery.x, blinkEvery.y);
     }
 
-    void OnEnable() => state = null; // the Animator starts again in Idle
+    void OnEnable()
+    {
+        state = null; // the Animator starts again in Idle
+        gazeReady = false;
+        glanceUntil = 0f;
+    }
 
     void Update()
     {
         FindVoices();
-        bool talking = Talking(out AudioSource voice);
-        var cue = app != null ? app.SturdzaCue : Cue.Quiet;
-        UpdateHead(talking, cue);
-        UpdateMouth(talking, voice, cue);
+        talkingNow = Talking(out AudioSource voice);
+        cueNow = app != null ? app.SturdzaCue : Cue.Quiet;
+        UpdateHead(talkingNow, cueNow);
+        UpdateMouth(talkingNow, voice, cueNow);
     }
 
-    void LateUpdate() => LookAtCamera();
+    void LateUpdate() => UpdateEyes();
 
     static void FindVoices()
     {
@@ -171,12 +234,13 @@ public class SturdzaBust : MonoBehaviour
         state = next;
     }
 
-    // Face
+    // Mouth: lip sync
     void UpdateMouth(bool talking, AudioSource voice, Cue cue)
     {
         if (face == null) return;
         float dt = Time.deltaTime;
         float level = 0f; // the voice's loudness now, as a share of his recent loudness
+        float hiss = 0f;  // how much of the sound is hissing (f, v, s, sh)
         if (voice != null && voice.isPlaying)
         {
             voice.GetOutputData(samples, 0);
@@ -186,43 +250,86 @@ public class SturdzaBust : MonoBehaviour
             loudest = Mathf.Max(rms, Mathf.Max(0.02f, loudest - 0.02f * dt));
             level = rms / loudest;
 
-            // Brightness: the share of 1.8 to 5 kHz against 150 Hz to 5 kHz (bright e, i; dark o, u).
             voice.GetSpectrumData(spectrum, 0, FFTWindow.Hamming);
             float binHz = AudioSettings.outputSampleRate * 0.5f / Bins;
-            float low = Band(150f, 900f, binHz), high = Band(1800f, 5000f, binHz);
-            if (low + high > 1e-6f) brightness = Mathf.Lerp(brightness, high / (low + high), Ease(12f, dt));
+            float low = Band(100f, 1000f, binHz), high = Band(3500f, 8000f, binHz);
+            if (low + high > 1e-7f) hiss = Mathf.Clamp01((high / (low + high) - 0.3f) / 0.4f);
+            if (level > silence && hiss < 0.5f) Vowels(binHz, dt);
         }
         else if (talking && narrator != null && narrator.ReadingWithEngine)
         {
             // Android's voice reads a line without a recording: no sound to follow, a plain speaking rhythm.
             float t = Time.time;
             level = Mathf.Clamp01(Mathf.PerlinNoise(t * 5f, 0.3f) * 1.4f - 0.2f);
-            brightness = Mathf.PerlinNoise(t * 1.3f, 7.1f) * 0.6f;
+            int vowel = Mathf.Clamp(Mathf.FloorToInt(Mathf.PerlinNoise(t * 2.5f, 7.1f) * 5f), 0, 4);
+            for (int i = 0; i < 5; i++)
+                vowelShare[i] = Mathf.Lerp(vowelShare[i], i == vowel ? 1f : 0f, Ease(10f, dt));
         }
 
         float open = Mathf.Clamp01((level - silence) / (1f - silence));
-        jaw = Mathf.Lerp(jaw, open * jawMax, Ease(open * jawMax > jaw ? 30f : 14f, dt));
-        float bright = Mathf.Clamp01((brightness - 0.15f) / 0.35f);
-        round = Mathf.Lerp(round, open * (1f - bright) * roundMax, Ease(14f, dt));
-        wide = Mathf.Lerp(wide, open * bright * wideMax, Ease(14f, dt));
-        press = Mathf.Lerp(press, talking && level < silence ? pressMax : 0f, Ease(18f, dt));
+        for (int i = 0; i < 5; i++)
+        {
+            float to = open * (1f - hiss) * vowelShare[i] * vowelMax;
+            vowelWeight[i] = Mathf.Lerp(vowelWeight[i], to, Ease(to > vowelWeight[i] ? 30f : 16f, dt));
+            Set(vowelIndex[i], vowelWeight[i]);
+        }
+        float jawTo = open * (1f - hiss) * jawBoost;
+        jaw = Mathf.Lerp(jaw, jawTo, Ease(jawTo > jaw ? 30f : 16f, dt));
+        Set(jawIndex, jaw);
+        float hissTo = level > silence * 0.5f ? hiss * fricativeMax : 0f;
+        fricative = Mathf.Lerp(fricative, hissTo, Ease(hissTo > fricative ? 30f : 16f, dt));
+        closed = Mathf.Lerp(closed, talking && level < silence ? closedMax : 0f, Ease(18f, dt));
+        Set(fricativeIndex, fricative);
+        Set(closedIndex, closed);
+        foreach (int index in resetIndex) Set(index, 0f);
 
         // Brows and a slight smile: a little lift on his loudest stresses, a frown while he thinks.
         float raiseTo = cue == Cue.Listening ? 0.25f : talking && level > 0.92f ? 0.4f : 0f;
         raise = Mathf.Lerp(raise, raiseTo, Ease(raiseTo > raise ? 10f : 2f, dt));
         frown = Mathf.Lerp(frown, cue == Cue.Thinking && !talking ? 0.4f : 0f, Ease(3f, dt));
         smiling = Mathf.Lerp(smiling, talking ? 0.1f : cue == Cue.Thinking ? 0f : 0.2f, Ease(2f, dt));
-
-        Set(jawOpen, jaw);
-        Set(mouthRound, round);
-        Set(mouthWide, wide);
-        Set(mouthPress, press);
         Set(browRaise, raise);
         Set(browFrown, frown);
         Set(smile, smiling);
         float blink = Blink();
         Set(blinkLeft, blink);
         Set(blinkRight, blink);
+    }
+
+    /// The vowel now, from the spectrum's envelope: F1 = its highest peak between 250 and 1000 Hz, F2 = between
+    /// 800 and 2800 Hz (at least 300 Hz above F1); each vowel weighed by how near its formants are.
+    void Vowels(float binHz, float dt)
+    {
+        int half = Mathf.Max(1, Mathf.RoundToInt(100f / binHz)); // smooth over ~200 Hz: the harmonics merge
+        int last = Mathf.Min(Bins - 1, Mathf.CeilToInt(3000f / binHz) + half);
+        float run = 0f;
+        for (int i = 0; i <= Mathf.Min(last + half, Bins - 1); i++)
+        {
+            run += spectrum[i];
+            if (i - 2 * half - 1 >= 0) run -= spectrum[i - 2 * half - 1];
+            if (i - half >= 0) envelope[i - half] = run;
+        }
+        float f1 = Peak(250f, 1000f, binHz);
+        float f2 = Peak(Mathf.Max(800f, f1 + 300f), 2800f, binHz);
+        float total = 0f;
+        for (int i = 0; i < 5; i++)
+        {
+            float a = (f1 - Formants[i].x) / 180f, b = (f2 - Formants[i].y) / 400f;
+            vowelNear[i] = Mathf.Exp(-0.5f * (a * a + b * b));
+            total += vowelNear[i];
+        }
+        for (int i = 0; i < 5; i++)
+            vowelShare[i] = Mathf.Lerp(vowelShare[i], total > 1e-4f ? vowelNear[i] / total : 0.2f, Ease(14f, dt));
+    }
+
+    float Peak(float fromHz, float toHz, float binHz)
+    {
+        int a = Mathf.Clamp(Mathf.FloorToInt(fromHz / binHz), 0, Bins - 1);
+        int b = Mathf.Clamp(Mathf.CeilToInt(toHz / binHz), a + 1, Bins);
+        int best = a;
+        for (int i = a; i < b; i++)
+            if (envelope[i] > envelope[best]) best = i;
+        return best * binHz;
     }
 
     float Band(float fromHz, float toHz, float binHz)
@@ -261,29 +368,78 @@ public class SturdzaBust : MonoBehaviour
     static float Ease(float rate, float dt) => 1f - Mathf.Exp(-rate * dt);
 
     // Eyes
-    void LookAtCamera()
+    void UpdateEyes()
     {
+        if (head == null || eyeLeft == null || eyeRight == null) return;
+        // The clips don't move the eyes: start from the rest pose every frame (the turns don't pile up).
+        eyeLeft.localRotation = eyeLeftRest;
+        eyeRight.localRotation = eyeRightRest;
         var cam = Camera.main;
-        if (cam == null || head == null) return;
-        // Only while the camera is in front of his face.
-        Vector3 toCamera = cam.transform.position - head.position;
-        Vector3 faceFront = head.rotation * headForward;
-        bool inFront = toCamera.sqrMagnitude > 1e-8f && Vector3.Angle(faceFront, toCamera) < lookCone;
-        look = Mathf.Lerp(look, inFront ? 1f : 0f, Ease(4f, Time.deltaTime));
-        if (look < 0.01f) return;
-        Turn(eyeLeft, eyeLeftForward, cam.transform.position);
-        Turn(eyeRight, eyeRightForward, cam.transform.position);
+        if (cam == null) return;
+
+        float now = Time.time, dt = Time.deltaTime;
+        Vector3 front = head.rotation * headForward, up = head.rotation * headUp;
+        Vector3 right = Vector3.Cross(up, front).normalized;
+        Vector3 eyes = (eyeLeft.position + eyeRight.position) * 0.5f;
+        Vector3 toCamera = cam.transform.position - eyes;
+        bool canMeet = toCamera.sqrMagnitude > 1e-8f && Vector3.Angle(front, toCamera) < lookCone;
+
+        if (now >= glanceUntil || (lookingAtCamera && !canMeet)) NextGlance(canMeet);
+        Vector3 target = lookingAtCamera && canMeet
+            ? toCamera.normalized
+            : Quaternion.AngleAxis(awayAngles.x, up) * Quaternion.AngleAxis(-awayAngles.y, right) * front;
+        // A little drift while holding a look (the eyes are never quite still).
+        target = Quaternion.AngleAxis((Mathf.PerlinNoise(now * 0.7f, 3.3f) - 0.5f) * 1.2f, up)
+                 * Quaternion.AngleAxis((Mathf.PerlinNoise(now * 0.7f, 9.1f) - 0.5f) * 0.8f, right) * target;
+        // The eyes turn only so far from the face's front.
+        float angle = Vector3.Angle(front, target);
+        if (angle > lookMax) target = Vector3.Slerp(front, target, lookMax / angle);
+
+        if (!gazeReady)
+        {
+            gaze = front;
+            gazeReady = true;
+        }
+        gaze = Vector3.Slerp(gaze, target, Ease(28f, dt)).normalized; // a saccade: there in about 0.1 s
+        float distance = Mathf.Max(toCamera.magnitude, 0.05f);
+        Vector3 point = eyes + gaze * distance;
+        Turn(eyeLeft, eyeLeftForward, point);
+        Turn(eyeRight, eyeRightForward, point);
     }
 
-    void Turn(Transform eye, Vector3 localForward, Vector3 target)
+    /// Picks where he looks next: the camera (more often while he speaks or listens), or a place nearby (up and
+    /// to one side while he thinks); a jump to a new place sometimes comes with a blink.
+    void NextGlance(bool canMeet)
     {
-        if (eye == null) return;
-        Vector3 gaze = eye.rotation * localForward;
+        float now = Time.time;
+        bool engaged = talkingNow || cueNow == Cue.Listening;
+        float share = cueNow == Cue.Thinking && !talkingNow ? 0.1f : engaged ? contactTalking : contactQuiet;
+        bool wasLooking = lookingAtCamera;
+        Vector2 before = awayAngles;
+        lookingAtCamera = canMeet && Random.value < share;
+        if (lookingAtCamera)
+        {
+            glanceUntil = now + Random.Range(contactHold.x, contactHold.y);
+        }
+        else
+        {
+            if (cueNow == Cue.Thinking && !talkingNow)
+                awayAngles = new Vector2(Random.Range(0.5f, 1f) * awayRange.x * (Random.value < 0.5f ? -1f : 1f),
+                                         Random.Range(0.6f, 1f) * awayRange.y);
+            else
+                awayAngles = new Vector2(Random.Range(-awayRange.x, awayRange.x),
+                                         Random.Range(-awayRange.y, awayRange.y * 0.5f));
+            glanceUntil = now + Random.Range(awayHold.x, awayHold.y);
+        }
+        bool bigJump = wasLooking != lookingAtCamera || (before - awayAngles).magnitude > 6f;
+        if (bigJump && blinkStart < 0f && Random.value < blinkOnGlance) nextBlink = now;
+    }
+
+    static void Turn(Transform eye, Vector3 localForward, Vector3 target)
+    {
+        Vector3 current = eye.rotation * localForward;
         Vector3 wanted = target - eye.position;
-        float angle = Vector3.Angle(gaze, wanted);
-        if (angle < 0.01f) return;
-        Quaternion turn = Quaternion.FromToRotation(gaze, wanted);
-        float limited = Mathf.Min(angle, lookMax) / angle * look;
-        eye.rotation = Quaternion.Slerp(Quaternion.identity, turn, limited) * eye.rotation;
+        if (Vector3.Angle(current, wanted) < 0.01f) return;
+        eye.rotation = Quaternion.FromToRotation(current, wanted) * eye.rotation;
     }
 }

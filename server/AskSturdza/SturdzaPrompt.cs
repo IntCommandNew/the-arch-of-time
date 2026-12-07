@@ -63,10 +63,17 @@ public static class SturdzaPrompt
                               "when answered or no_information.",
             },
             answer = new { type = "string" },
+            suggestion = new
+            {
+                type = "string",
+                description = "A short question (at most 12 words) in the answer's language that the sources " +
+                              "clearly answer and that is closest to the topic asked; '' unless the status is " +
+                              "no_information.",
+            },
             sources = new { type = "array", items = new { type = "string", @enum = SourceIds } },
         }),
         ["required"] = JsonSerializer.SerializeToElement(
-            new[] { "question_language", "status", "language", "answer", "sources" }),
+            new[] { "question_language", "status", "language", "answer", "suggestion", "sources" }),
         ["additionalProperties"] = JsonSerializer.SerializeToElement(false),
     };
 
@@ -82,7 +89,11 @@ How you answer:
   knowledge and memory, like a person talking: never mention records, sources, texts, documents or archives in such
   an answer, and do not add that you know no more. Only when they say nothing about it, set status
   "no_information": then, and only then, give the reason in character (that your records do not tell of it) and
-  invite a question about the academy, its people or its places, in at most two sentences and with no other facts.
+  offer what you CAN tell instead, in at most two sentences and with no other facts: name the topic of your
+  "suggestion" ("My records do not say why, but I can tell you when the arch was finished. Shall I?"). Set
+  "suggestion" to that question, written as the visitor would ask it ("When was the arch finished?"), a question
+  the sources clearly answer and the closest to what was asked; the visitor can tap it. In every other status
+  "suggestion" is "".
 - Questions unrelated to the academy, its founding, its teachers and students, its building, the arch, the places of
   the quest or your role in them also get "no_information", with a courteous turn back to the academy.
 - Speak in the first person, as Sturdza: courteous, dignified, warm, in plain modern words a visitor understands.

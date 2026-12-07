@@ -35,6 +35,38 @@
             </ui:VisualElement>
         </ui:VisualElement>
 
+        <!-- Places: the university's historic places, one experience each (the first page at every launch). Only the
+             academy is open so far; the others are in the works. The suggested place (the nearest one not completed)
+             is on rose paper, its status line saying why. -->
+        <ui:VisualElement name="screen-sites" class="screen titlepage is-hidden">
+            <ui:VisualElement class="titlepage__head">
+                <ui:Label text="#sites.title" class="titlepage__title" />
+                <ui:VisualElement class="rule rule--centred"><ui:VisualElement class="rule__thick" /><ui:VisualElement class="rule__thin" /></ui:VisualElement>
+                <ui:Label text="#sites.subtitle" class="titlepage__subtitle" />
+            </ui:VisualElement>
+            <ui:VisualElement class="titlepage__entries">
+                <ui:Button name="btn-site-academy" class="entry">
+                    <ui:Label text="#site.academy.name" class="entry__name" />
+                    <ui:Label text="#site.academy.text" class="entry__text" />
+                    <ui:Label name="site-academy-status" text="" class="entry__status" />
+                </ui:Button>
+                <ui:Button name="btn-site-balena" class="entry">
+                    <ui:Label text="#site.balena.name" class="entry__name" />
+                    <ui:Label text="#site.balena.text" class="entry__text" />
+                    <ui:Label name="site-balena-status" text="" class="entry__status" />
+                </ui:Button>
+                <ui:Button name="btn-site-first-home" class="entry">
+                    <ui:Label text="#site.firstHome.name" class="entry__name" />
+                    <ui:Label text="#site.firstHome.text" class="entry__text" />
+                    <ui:Label name="site-first-home-status" text="" class="entry__status" />
+                </ui:Button>
+            </ui:VisualElement>
+            <!-- While the suggestion waits for the visitor's position. -->
+            <ui:Label name="sites-note" text="" class="titlepage__note is-hidden" />
+            <!-- Settings (the language, usage data). -->
+            <ui:Button name="btn-sites-settings" class="gear-button"><GearGlyph class="gear" /></ui:Button>
+        </ui:VisualElement>
+
         <!-- Modes: two ways to play, each with its own progress (its own arch). -->
         <ui:VisualElement name="screen-mode" class="screen titlepage">
             <ui:VisualElement class="titlepage__head">
@@ -69,22 +101,13 @@
                     </ui:VisualElement>
                 </ui:Button>
             </ui:VisualElement>
-            <!-- The language: both names in their own language, the current one inked in. -->
-            <ui:VisualElement class="langline">
-                <ui:Label text="#language.label" class="langline__label" />
-                <ui:VisualElement class="langline__options">
-                    <ui:Button name="btn-language-en" text="#language.english" class="langline__option langline__option--first" />
-                    <ui:Button name="btn-language-ro" text="#language.romanian" class="langline__option langline__option--last" />
-                </ui:VisualElement>
+            <!-- Back to the places page. -->
+            <ui:VisualElement class="quiet-row titlepage__foot">
+                <ui:Button name="btn-mode-all-sites" text="#common.allSites" class="btn btn--quiet" />
+                <ui:Button name="btn-mode-who" text="#who.button" class="btn btn--quiet" />
             </ui:VisualElement>
-            <!-- Usage data: send or don't (asked once on the card below; changed here at any time). -->
-            <ui:VisualElement class="langline langline--next">
-                <ui:Label text="#analytics.label" class="langline__label" />
-                <ui:VisualElement class="langline__options">
-                    <ui:Button name="btn-analytics-on" text="#analytics.on" class="langline__option langline__option--first" />
-                    <ui:Button name="btn-analytics-off" text="#analytics.off" class="langline__option langline__option--last" />
-                </ui:VisualElement>
-            </ui:VisualElement>
+            <!-- Settings (the language, usage data). -->
+            <ui:Button name="btn-mode-settings" class="gear-button"><GearGlyph class="gear" /></ui:Button>
         </ui:VisualElement>
 
         <!-- Guide: walking to the quest's current place with the camera off. Far: distance and compass
@@ -104,8 +127,7 @@
                 <ui:Label name="guide-accuracy" text="" class="guide__accuracy" />
                 <ui:Button name="btn-open-camera" text="#guide.openCamera" class="btn btn--primary" />
                 <ui:VisualElement class="quiet-row">
-                    <ui:Button name="btn-guide-progress" text="#common.progress" class="btn btn--quiet" />
-                    <ui:Button name="btn-guide-modes" text="#common.modes" class="btn btn--quiet" />
+                    <ui:Button name="btn-guide-menu" text="#menu.open" class="btn btn--quiet" />
                 </ui:VisualElement>
             </ui:VisualElement>
         </ui:VisualElement>
@@ -141,7 +163,7 @@
                 <ui:Label name="scan-hint" text="" class="hint" picking-mode="Ignore" />
                 <ui:Button name="btn-place" text="#scan.place" class="btn btn--primary" />
                 <ui:VisualElement class="quiet-row">
-                    <ui:Button name="btn-leave-from-scan" text="#common.modes" class="btn btn--quiet" />
+                    <ui:Button name="btn-scan-menu" text="#menu.open" class="btn btn--quiet" />
                 </ui:VisualElement>
             </ui:VisualElement>
         </ui:VisualElement>
@@ -239,13 +261,11 @@
                 <!-- The quest's next step when there is no item to collect (e.g. "Open the map"), or Collect. -->
                 <ui:Button name="btn-explore-action" text="" class="btn btn--primary is-hidden" />
                 <ui:Button name="btn-collect-piece" text="#common.collect" class="btn btn--primary" />
+                <!-- Edit stays on the slip; the rest (progress, display, settings, leaving) is in the menu. -->
                 <ui:VisualElement class="quiet-row">
                     <ui:Button name="btn-edit" text="#explore.edit" class="btn btn--quiet" />
-                    <ui:Button name="btn-explore-progress" text="#common.progress" class="btn btn--quiet" />
-                    <ui:Button name="btn-leave-from-explore" text="#common.modes" class="btn btn--quiet" />
+                    <ui:Button name="btn-explore-menu" text="#menu.open" class="btn btn--quiet" />
                 </ui:VisualElement>
-                <!-- Display option: real things in front of the building can hide it (depth occlusion). -->
-                <ui:Button name="btn-occlusion" text="" class="btn btn--quiet btn--switch" />
             </ui:VisualElement>
         </ui:VisualElement>
 
@@ -271,11 +291,17 @@
                     </ui:VisualElement>
                 </ui:VisualElement>
                 <ui:VisualElement name="ask-main">
+                    <!-- Example questions the museum's texts answer (and, after "no information", one he can tell). -->
+                    <ui:VisualElement name="ask-chips" class="ask__chips">
+                        <ui:Button name="btn-ask-chip-0" text="" class="btn btn--quiet ask__chip" />
+                        <ui:Button name="btn-ask-chip-1" text="" class="btn btn--quiet ask__chip" />
+                        <ui:Button name="btn-ask-chip-2" text="" class="btn btn--quiet ask__chip" />
+                    </ui:VisualElement>
                     <ui:Button name="btn-ask-hold" text="#ask.hold" class="btn btn--primary" />
                     <ui:VisualElement class="quiet-row">
                         <ui:Button name="btn-ask-type" text="#ask.type" class="btn btn--quiet" />
                         <ui:Button name="btn-ask-edit" text="#explore.edit" class="btn btn--quiet" />
-                        <ui:Button name="btn-leave-from-ask" text="#common.modes" class="btn btn--quiet" />
+                        <ui:Button name="btn-ask-menu" text="#menu.open" class="btn btn--quiet" />
                     </ui:VisualElement>
                 </ui:VisualElement>
             </ui:VisualElement>
@@ -290,12 +316,8 @@
                 <ui:Button name="btn-city-ar-action" text="" class="btn btn--primary is-hidden" />
                 <ui:Button name="btn-city-collect" text="#common.collect" class="btn btn--primary" />
                 <ui:VisualElement class="quiet-row">
-                    <ui:Button name="btn-city-ar-progress" text="#common.progress" class="btn btn--quiet" />
+                    <ui:Button name="btn-city-menu" text="#menu.open" class="btn btn--quiet" />
                 </ui:VisualElement>
-                <!-- Display option: real buildings in front hide the academy, the arch and the pieces (Streetscape). -->
-                <ui:Button name="btn-city-occlusion" text="" class="btn btn--quiet btn--switch" />
-                <!-- Display option at the academy: a fake pavement and sky around it (Backdrop). -->
-                <ui:Button name="btn-city-backdrop" text="" class="btn btn--quiet btn--switch is-hidden" />
             </ui:VisualElement>
         </ui:VisualElement>
 
@@ -303,6 +325,45 @@
 
         <!-- The finale's year, large, over the camera view while the arch's story plays. -->
         <ui:Label name="finale-year" text="1845" class="finale-year is-hidden" picking-mode="Ignore" />
+
+        <!-- Play menu: rises from the slip's "Menu", like the story cards (which come over it). Headed by the mode's
+             name; then ruled rows: Progress, the display switches (all options shown, the current one inked in),
+             Settings, Leave this mode; one main button back. Rows that don't apply where it is opened are hidden. -->
+        <ui:VisualElement name="play-menu" class="screen sheet-layer is-hidden">
+            <ui:VisualElement name="menu-sheet" class="sheet">
+                <ui:VisualElement class="rule"><ui:VisualElement class="rule__thick" /><ui:VisualElement class="rule__thin" /></ui:VisualElement>
+                <ui:VisualElement class="sheet__head">
+                    <ui:VisualElement class="sheet__headings">
+                        <ui:Label name="menu-title" text="" class="sheet__title" />
+                        <ui:Label text="#site.academy.name" class="sheet__byline" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
+                <ui:ScrollView class="sheet__scroll menu__list" mode="Vertical">
+                    <ui:Button name="btn-menu-progress" text="#common.progress" class="menu__item" />
+                    <!-- Real things (Anywhere) or buildings (In Iasi) in front of the academy hide it. -->
+                    <ui:VisualElement name="menu-occlusion" class="menu__switch">
+                        <ui:Label name="menu-occlusion-name" text="" class="menu__name" />
+                        <ui:Label name="menu-occlusion-note" text="#menu.unavailable" class="menu__note is-hidden" />
+                        <ui:VisualElement class="options">
+                            <ui:Button name="btn-menu-occlusion-off" text="#menu.off" class="options__option options__option--first" />
+                            <ui:Button name="btn-menu-occlusion-on" text="#menu.on" class="options__option options__option--last" />
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+                    <!-- In Iasi, at the academy: pavement and sky around it (Backdrop). -->
+                    <ui:VisualElement name="menu-backdrop" class="menu__switch">
+                        <ui:Label text="#menu.backdrop" class="menu__name" />
+                        <ui:Label text="#menu.backdropText" class="menu__note" />
+                        <ui:VisualElement class="options">
+                            <ui:Button name="btn-menu-backdrop-off" text="#menu.off" class="options__option options__option--first" />
+                            <ui:Button name="btn-menu-backdrop-on" text="#menu.on" class="options__option options__option--last" />
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+                    <ui:Button name="btn-menu-settings" text="#settings.title" class="menu__item" />
+                    <ui:Button name="btn-menu-leave" text="#menu.leave" class="menu__item" />
+                </ui:ScrollView>
+                <ui:Button name="btn-menu-back" text="" class="btn btn--primary" />
+            </ui:VisualElement>
+        </ui:VisualElement>
 
         <!-- Story sheet: the greeting, a riddle, a knowledge card, a secret, a finale step. The kicker is the
              line under the title: who speaks, or what kind of card it is. -->
@@ -396,6 +457,73 @@
             </ui:VisualElement>
         </ui:VisualElement>
 
+        <!-- Settings: a full paper page over the current screen (opened by the gear on the places and modes pages).
+             Each setting is an entry of the page: its name, what it is about, then all its options side by side,
+             the current one inked in. -->
+        <ui:VisualElement name="settings" class="screen titlepage settings is-hidden">
+            <ui:VisualElement class="titlepage__head">
+                <ui:Label text="#settings.title" class="titlepage__title" />
+                <ui:VisualElement class="rule rule--centred"><ui:VisualElement class="rule__thick" /><ui:VisualElement class="rule__thin" /></ui:VisualElement>
+            </ui:VisualElement>
+            <ui:VisualElement class="titlepage__entries">
+                <!-- The language: both names in their own language. -->
+                <ui:VisualElement class="setting">
+                    <ui:Label text="#language.label" class="entry__name setting__name" />
+                    <ui:Label text="#settings.languageText" class="entry__text" />
+                    <ui:VisualElement class="options setting__options">
+                        <ui:Button name="btn-language-en" text="#language.english" class="options__option options__option--first" />
+                        <ui:Button name="btn-language-ro" text="#language.romanian" class="options__option options__option--last" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
+                <!-- The voice: one switch for the whole app (the story, the guide, Sturdza's answers). -->
+                <ui:VisualElement class="setting">
+                    <ui:Label text="#settings.voice" class="entry__name setting__name" />
+                    <ui:Label text="#settings.voiceText" class="entry__text" />
+                    <ui:VisualElement class="options setting__options">
+                        <ui:Button name="btn-voice-on" text="#menu.on" class="options__option options__option--first" />
+                        <ui:Button name="btn-voice-off" text="#menu.off" class="options__option options__option--last" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
+                <!-- Usage data: send or don't (asked once on the card below; changed here at any time). -->
+                <ui:VisualElement class="setting">
+                    <ui:Label text="#analytics.label" class="entry__name setting__name" />
+                    <ui:Label text="#settings.analyticsText" class="entry__text" />
+                    <ui:VisualElement class="options setting__options">
+                        <ui:Button name="btn-analytics-on" text="#analytics.on" class="options__option options__option--first" />
+                        <ui:Button name="btn-analytics-off" text="#analytics.off" class="options__option options__option--last" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
+            </ui:VisualElement>
+            <ui:VisualElement class="quiet-row titlepage__foot">
+                <ui:Button name="btn-settings-back" text="#common.back" class="btn btn--quiet" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+
+        <!-- Who was Mihail Sturdza: a short card over the modes page (only what the museum's texts tell). -->
+        <ui:VisualElement name="card-who" class="screen screen--centered screen--dimmed is-hidden">
+            <ui:VisualElement class="card">
+                <ui:Label text="#who.title" class="card__title" />
+                <ui:Label text="#who.text1" class="card__text" />
+                <ui:Label text="#who.text2" class="card__text" />
+                <ui:Label text="#who.text3" class="card__text" />
+                <ui:VisualElement class="card__actions">
+                    <ui:Button name="btn-who-close" text="#common.back" class="btn btn--primary" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+        </ui:VisualElement>
+
+        <!-- Before Android asks for the camera / location: why, in plain words. -->
+        <ui:VisualElement name="card-permission" class="screen screen--centered screen--dimmed is-hidden">
+            <ui:VisualElement class="card">
+                <ui:Label text="#permission.title" class="card__title" />
+                <ui:Label name="permission-text" text="" class="card__text" />
+                <ui:VisualElement class="card__actions">
+                    <ui:Button name="btn-permission-continue" text="#common.continue" class="btn btn--primary" />
+                    <ui:Button name="btn-permission-back" text="#common.back" class="btn" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+        </ui:VisualElement>
+
         <!-- Confirmations (over the current screen). -->
         <ui:VisualElement name="confirm-leave" class="screen screen--centered screen--dimmed is-hidden">
             <ui:VisualElement class="card">
@@ -419,7 +547,7 @@
             </ui:VisualElement>
         </ui:VisualElement>
 
-        <!-- Usage data: asked once, over the mode page. Both answers weigh the same: neither is the main action. -->
+        <!-- Usage data: asked once, over the places page. Both answers weigh the same: neither is the main action. -->
         <ui:VisualElement name="confirm-analytics" class="screen screen--centered screen--dimmed is-hidden">
             <ui:VisualElement class="card">
                 <ui:Label text="#analytics.title" class="card__title" />
@@ -428,6 +556,19 @@
                 <ui:VisualElement class="card__actions">
                     <ui:Button name="btn-analytics-yes" text="#analytics.yes" class="btn" />
                     <ui:Button name="btn-analytics-no" text="#analytics.no" class="btn" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+        </ui:VisualElement>
+
+        <!-- The Then & Now photo, once it is made: the print, whole, over the dimmed camera view; the slip under it.
+             Over the explore / In Iasi camera screens, which hide under it. -->
+        <ui:VisualElement name="photo-preview" class="screen screen--dimmed photo-preview is-hidden">
+            <ui:VisualElement name="photo-preview-image" class="photo-preview__image" picking-mode="Ignore" />
+            <ui:VisualElement class="slip">
+                <ui:Label name="photo-status" class="hint" picking-mode="Ignore" />
+                <ui:Button name="btn-photo-share" text="#photo.share" class="btn btn--primary is-hidden" />
+                <ui:VisualElement class="quiet-row">
+                    <ui:Button name="btn-photo-close" text="#photo.close" class="btn btn--quiet" />
                 </ui:VisualElement>
             </ui:VisualElement>
         </ui:VisualElement>

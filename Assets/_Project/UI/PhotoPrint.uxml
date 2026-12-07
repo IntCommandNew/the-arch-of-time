@@ -1,0 +1,30 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" editor-extension-mode="False">
+    <Style src="PhotoPrint.uss" />
+
+    <!-- The Then & Now print (PhotoPrint.cs): a page of the period, laid out off screen into an image to keep or
+         share. The engraving of the academy over the visitor's photo, each in its plate mark, each with its years
+         under it. Texts are set by PhotoPrint in the current language. See docs/Design.md. -->
+    <ui:VisualElement name="print" class="print">
+        <ui:VisualElement class="print__rule">
+            <ui:VisualElement class="print__rule-thick" />
+            <ui:VisualElement class="print__rule-thin" />
+        </ui:VisualElement>
+        <ui:Label name="print-title" text="" class="print__title" />
+        <ui:Label name="print-place" text="" class="print__place" />
+
+        <ui:VisualElement class="print__plate">
+            <ui:VisualElement name="print-then" class="print__image print__image--then" />
+        </ui:VisualElement>
+        <ui:Label name="print-then-years" text="" class="print__years" />
+        <ui:Label name="print-then-caption" text="" class="print__caption" />
+
+        <ui:VisualElement class="print__plate print__plate--now">
+            <ui:VisualElement name="print-now" class="print__image print__image--now" />
+        </ui:VisualElement>
+        <ui:Label name="print-now-years" text="" class="print__years" />
+        <ui:Label name="print-now-caption" text="" class="print__caption" />
+
+        <ui:VisualElement class="print__end" />
+        <ui:Label name="print-footer" text="" class="print__footer" />
+    </ui:VisualElement>
+</ui:UXML>

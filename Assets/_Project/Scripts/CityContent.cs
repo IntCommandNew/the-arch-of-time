@@ -58,15 +58,19 @@ public class CityContent : MonoBehaviour
     public float HeadingAccuracy { get; private set; } = float.PositiveInfinity;
     public float MaxHorizontalAccuracy => maxHorizontalAccuracy;
     public float MaxHeadingAccuracy => maxHeadingAccuracy;
+    /// <summary>Seconds since the search for the target's place began.</summary>
+    public float LocatingSeconds => Time.unscaledTime - locatingSince;
 
     int version; // bumped by Clear(), so an anchor still being made is thrown away
     float nextRefresh;
+    float locatingSince;
 
     /// <summary>Starts looking for the target's place; the content appears once the pose is good enough.</summary>
     public void Show(CityTarget target)
     {
         Clear();
         Target = target;
+        locatingSince = Time.unscaledTime;
         SetStatus(Status.Locating);
     }
 

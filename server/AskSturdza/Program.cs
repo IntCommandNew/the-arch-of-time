@@ -12,11 +12,14 @@ using AskSturdza;
 // POST /ask        {"question": "...", "appLanguage": "en" | "ro"}: a typed question.
 // POST /ask-audio  the recorded question as the body (audio/wav), header X-App-Language "en" | "ro": ElevenLabs
 //                  turns it into text, then it is answered like a typed one.
-// Both return {"status", "language", "questionLanguage", "question", "answer", "sources", "voice"} ("question" = the
-// question as understood: the typed text, or what was heard; "voice" = Sturdza's voice can speak the answer's
-// language).
+// Both return {"status", "language", "questionLanguage", "question", "answer", "sources", "voice", "suggestion"}
+// ("question" = the question as understood: the typed text, or what was heard; "voice" = Sturdza's voice can
+// speak the answer's language; "suggestion" = a question to offer after no_information).
 // POST /speak      {"text": "...", "language": "ro"}: the answer read by Sturdza's voice (ElevenLabs, the voice of
 //                  his recorded lines), as MP3. The app asks for it only while its voice is on.
+// POST /warm       body ignored ("{}"): sent by the app when the Ask Sturdza mode opens. The request itself
+//                  starts the server; it also fills Claude's prompt cache with the sources (a 1-token call), so
+//                  the first question reads them from the cache. At most once every few minutes; answers 204.
 // The keys come from Secret Manager as environment variables (ANTHROPIC_API_KEY, ELEVENLABS_API_KEY, APP_TOKEN); they
 // may end with a newline, so they are trimmed. Questions and recordings are never logged or kept, only their size.
 
@@ -53,6 +56,9 @@ const int MaxQuestionLength = 500;
 const int MaxAudioBytes = 3 * 1024 * 1024; // about 90 s of 16 kHz mono WAV; the app stops at 30 s
 const int MinAudioBytes = 3200;            // 0.1 s: the speech service's minimum
 const int MaxSpokenLength = 1200;          // characters read aloud at most (an answer is a few sentences)
+// The prompt cache keeps the sources 5 minutes after their last use: warm again only when older than this.
+var warmEvery = TimeSpan.FromMinutes(4);
+long lastWarmTicks = 0; // Stopwatch timestamp of the last warm-up or answer (both leave the cache warm)
 
 app.MapGet("/", () => "Ask Sturdza");
 
@@ -84,6 +90,13 @@ app.MapPost("/ask-audio", async (HttpContext http) =>
     if (heard.Length == 0) return Results.Ok(AskResponse.NotUnderstood(appLanguage, ""));
     if (heard.Length > MaxQuestionLength) heard = heard[..MaxQuestionLength];
     return await AnswerAsync(heard, appLanguage);
+});
+
+app.MapPost("/warm", async (HttpContext http) =>
+{
+    if (!Authorized(http)) return Results.Unauthorized();
+    await WarmAsync();
+    return Results.NoContent();
 });
 
 app.MapPost("/speak", async (HttpContext http, SpeakRequest request) =>
@@ -173,34 +186,66 @@ async Task<byte[]?> SpeakAsync(string text, string language)
     }
 }
 
+/// The request for an answer. The warm-up sends the same one (only max_tokens differs, which is not part of the
+/// cached prefix), so the cache entry it writes is the one the questions read.
+MessageCreateParams AnswerRequest(string question, string appLanguage, int maxTokens) => new()
+{
+    Model = model,
+    MaxTokens = maxTokens,
+    System = new List<TextBlockParam>
+    {
+        new() { Text = systemPrompt, CacheControl = new CacheControlEphemeral() },
+    },
+    OutputConfig = new OutputConfig
+    {
+        Effort = effort,
+        Format = new JsonOutputFormat { Schema = SturdzaPrompt.AnswerSchema() },
+    },
+    Messages =
+    [
+        new UserMessageParam
+        {
+            Content = $"App language (only for the not_understood and unsupported_language messages): " +
+                      $"{appLanguage}\n\nQuestion:\n{question}",
+        },
+    ],
+};
+
+/// Fills the prompt cache with the sources, unless a warm-up or an answer did it a moment ago.
+/// max_tokens 0 (the usual way) is refused together with structured outputs, so it asks for 1 token.
+async Task WarmAsync()
+{
+    long now = Stopwatch.GetTimestamp();
+    long last = Interlocked.Read(ref lastWarmTicks);
+    if (last != 0 && Stopwatch.GetElapsedTime(last, now) < warmEvery)
+    {
+        Console.WriteLine("[warm] skipped, the cache is still warm");
+        return;
+    }
+    Interlocked.Exchange(ref lastWarmTicks, now);
+    var clock = Stopwatch.StartNew();
+    try
+    {
+        var response = await claude.Messages.Create(AnswerRequest("warm-up", "en", 1));
+        var usage = response.Usage;
+        Console.WriteLine($"[warm] {clock.ElapsedMilliseconds} ms, cache read {usage.CacheReadInputTokens}, " +
+                          $"written {usage.CacheCreationInputTokens}");
+    }
+    catch (Exception e)
+    {
+        Interlocked.Exchange(ref lastWarmTicks, 0); // the next warm-up tries again
+        Console.WriteLine($"[warm] failed after {clock.ElapsedMilliseconds} ms: {e.GetType().Name}: {e.Message}");
+    }
+}
+
 /// Claude answers the question as Sturdza, from the sources, in the fixed format.
 async Task<IResult> AnswerAsync(string question, string appLanguage)
 {
     var clock = Stopwatch.StartNew();
     try
     {
-        var response = await claude.Messages.Create(new MessageCreateParams
-        {
-            Model = model,
-            MaxTokens = 4000,
-            System = new List<TextBlockParam>
-            {
-                new() { Text = systemPrompt, CacheControl = new CacheControlEphemeral() },
-            },
-            OutputConfig = new OutputConfig
-            {
-                Effort = effort,
-                Format = new JsonOutputFormat { Schema = SturdzaPrompt.AnswerSchema() },
-            },
-            Messages =
-            [
-                new UserMessageParam
-                {
-                    Content = $"App language (only for the not_understood and unsupported_language messages): " +
-                              $"{appLanguage}\n\nQuestion:\n{question}",
-                },
-            ],
-        });
+        var response = await claude.Messages.Create(AnswerRequest(question, appLanguage, 4000));
+        Interlocked.Exchange(ref lastWarmTicks, Stopwatch.GetTimestamp()); // the cache is warm again
 
         var usage = response.Usage;
         Console.WriteLine($"[ask] {clock.ElapsedMilliseconds} ms, stop {response.StopReason}, question " +
@@ -216,7 +261,8 @@ async Task<IResult> AnswerAsync(string question, string appLanguage)
         Console.WriteLine($"[ask] status {answer.status}, language {answer.language}, question language " +
                           $"{answer.question_language}, sources {string.Join("+", answer.sources ?? [])}");
         return Results.Ok(new AskResponse(answer.status, answer.language, answer.question_language, question,
-            answer.answer.Trim(), answer.sources ?? [], SturdzaVoice.Speaks(answer.language)));
+            answer.answer.Trim(), answer.sources ?? [], SturdzaVoice.Speaks(answer.language),
+            (answer.suggestion ?? "").Trim()));
     }
     catch (Exception e)
     {
@@ -241,10 +287,11 @@ record AskRequest(string? Question, string? AppLanguage);
 record SpeakRequest(string? Text, string? Language);
 
 /// <summary>The model's answer, as the structured output's schema says (snake_case field names).</summary>
-record ModelAnswer(string status, string language, string question_language, string answer, string[]? sources);
+record ModelAnswer(string status, string language, string question_language, string answer, string[]? sources,
+                   string? suggestion);
 
 record AskResponse(string Status, string Language, string QuestionLanguage, string Question, string Answer,
-                   string[] Sources, bool Voice)
+                   string[] Sources, bool Voice, string Suggestion = "")
 {
     const string NotUnderstoodRo = "Iart\u0103-m\u0103, nu am \u00EEn\u021Beles \u00EEntrebarea. " +
         "\u00CEntreab\u0103-m\u0103 din nou, cu alte cuvinte.";

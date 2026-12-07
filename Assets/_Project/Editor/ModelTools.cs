@@ -5,7 +5,8 @@ using UnityEngine;
 
 /// Tools for checking a new model before / after swapping it into the project: Describe (hierarchy,
 /// meshes, materials, import settings), Islands (connected parts of each mesh: can it be split?), StreetLevel
-/// (the paving height just outside the footprint outline), Render (a model to a PNG). Used via the Unity CLI.
+/// (the paving height just outside the footprint outline), Render (a model to a PNG), RenderSturdza (the bust
+/// posed). Used via the Unity CLI.
 public static class ModelTools
 {
     public static string Describe(string path)
@@ -329,6 +330,87 @@ public static class ModelTools
         }
         finally
         {
+            preview.Cleanup();
+        }
+    }
+
+    /// Renders Sturdza.prefab posed: a clip of sturdza.fbx sampled at a time (seconds; empty = rest pose) and
+    /// shape keys ("Jaw_Open=1,Blink_L=0.5"). PreviewRenderUtility doesn't skin meshes, so each skinned mesh is
+    /// baked and drawn. focus "head" frames the face, anything else the whole bust; yaw 0 looks at his front.
+    public static string RenderSturdza(string clip, float time, string shapes, float yaw, float pitch, string png,
+                                       string focus = "head", int size = 900)
+    {
+        var preview = new PreviewRenderUtility();
+        var baked = new List<Mesh>();
+        var draws = new List<(Mesh mesh, Matrix4x4 matrix, Material material, int subMesh)>();
+        try
+        {
+            var go = preview.InstantiatePrefabInScene(
+                AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Project/Models/Sturdza/Sturdza.prefab"));
+            var animator = go.GetComponentInChildren<Animator>(true);
+            if (!string.IsNullOrEmpty(clip))
+            {
+                AnimationClip found = null;
+                foreach (var asset in AssetDatabase.LoadAllAssetsAtPath("Assets/_Project/Models/Sturdza/sturdza.fbx"))
+                    if (asset is AnimationClip c && c.name == clip) found = c;
+                if (found == null) return "No clip " + clip;
+                found.SampleAnimation(animator.gameObject, time);
+            }
+            Transform head = null;
+            foreach (var t in go.GetComponentsInChildren<Transform>(true))
+                if (t.name == "Head") head = t;
+            var bounds = new Bounds(go.transform.position, Vector3.zero);
+            foreach (var r in go.GetComponentsInChildren<Renderer>()) bounds.Encapsulate(r.bounds);
+            foreach (var smr in go.GetComponentsInChildren<SkinnedMeshRenderer>())
+            {
+                if (!string.IsNullOrEmpty(shapes))
+                    foreach (var pair in shapes.Split(','))
+                    {
+                        var kv = pair.Split('=');
+                        int index = smr.sharedMesh.GetBlendShapeIndex(kv[0].Trim());
+                        if (index >= 0) smr.SetBlendShapeWeight(index, float.Parse(kv[1]) * 100f);
+                    }
+                var mesh = new Mesh();
+                // an unscaled bake is in metres: draw it without the node's scale (Blender's FBX gives the skinned
+                // nodes a x100 scale, which the skinning itself ignores)
+                smr.BakeMesh(mesh, false);
+                baked.Add(mesh);
+                var matrix = Matrix4x4.TRS(smr.transform.position, smr.transform.rotation, Vector3.one);
+                for (int i = 0; i < mesh.subMeshCount; i++)
+                {
+                    var materials = smr.sharedMaterials;
+                    draws.Add((mesh, matrix, materials[Mathf.Min(i, materials.Length - 1)], i));
+                }
+                smr.enabled = false;
+            }
+            bool face = focus == "head" && head != null;
+            Vector3 centre = face ? head.position + new Vector3(0f, 0.06f, 0f) : bounds.center;
+            float distance = face ? 0.75f : bounds.extents.magnitude * 3.6f;
+            var cam = preview.camera;
+            cam.fieldOfView = 30f;
+            cam.nearClipPlane = 0.02f;
+            cam.farClipPlane = 50f;
+            cam.clearFlags = CameraClearFlags.SolidColor;
+            cam.backgroundColor = new Color(0.55f, 0.6f, 0.65f);
+            var rot = Quaternion.Euler(pitch, yaw + 180f, 0f);
+            // the prefab's model faces -X (yaw -90 on "Model"): turn the camera with it
+            rot = Quaternion.Euler(0f, -90f, 0f) * rot;
+            cam.transform.position = centre - rot * Vector3.forward * distance;
+            cam.transform.rotation = rot;
+            preview.lights[0].intensity = 1.2f;
+            preview.lights[0].transform.rotation = Quaternion.Euler(40f, yaw + 150f - 90f, 0f);
+            preview.lights[1].intensity = 0.6f;
+            preview.ambientColor = new Color(0.45f, 0.45f, 0.45f);
+            preview.BeginStaticPreview(new Rect(0, 0, size, size));
+            // (drawn meshes count only once the preview has begun)
+            foreach (var d in draws) preview.DrawMesh(d.mesh, d.matrix, d.material, d.subMesh);
+            preview.Render(true);
+            System.IO.File.WriteAllBytes(png, preview.EndStaticPreview().EncodeToPNG());
+            return png;
+        }
+        finally
+        {
+            foreach (var mesh in baked) Object.DestroyImmediate(mesh);
             preview.Cleanup();
         }
     }

@@ -32,7 +32,7 @@ Light paper with dark ink also reads best in the sun, which a dark interface ove
 | Paper | rgb(230, 223, 204) | sheets, panels, menu pages (a greyish rag paper, not cream) |
 | Ink | rgb(34, 27, 22) | text, rules, outlines (iron-gall brown-black) |
 | Prussian | rgb(30, 57, 102) | the main action, collected pieces, "colder", water on the map (stamp ink) |
-| Rose | rgb(227, 180, 170) | where you are now (the current stop), a wrong answer (stamp paper) |
+| Rose | rgb(227, 180, 170) | where you are now (the current stop, the place suggested as nearest to you), a wrong answer (stamp paper) |
 | Verdigris | rgb(169, 195, 160) | a right answer, parks on the map (stamp paper) |
 | Wax | rgb(140, 32, 28) | seals and secrets only; "warmer" on the guide |
 
@@ -49,15 +49,35 @@ Secondary text is ink at 72 % (contrast about 5.7 : 1 on paper). Nothing is grey
 
 ## Layout
 
-- **Title page** (language, modes): set like an 1835 title page, centred: the name, a thick-and-thin rule,
-  the subtitle, then the choices as entries of a contents page (left-aligned text inside). The mode page ends
-  with the language line: its name, then both languages side by side, each named in its own language
-  (English, Română), the current one inked in. A tap switches at once, and the page's texts come in again in
-  the new language.
-  Under it, the same kind of line for usage data (Send, Don't send), with the current answer inked in.
+- **Places page** (the first page at every launch): a title page of the university's historic places, one entry
+  each, in a fixed order. A place in the works is in soft ink and can't be chosen (its status line says "In the
+  works"). The suggested place, the nearest open one you haven't completed, is on rose paper, and its status line
+  says why ("Suggested for you, 1.2 km away"); while your position is being found, a line at the page's foot says
+  so. The page asks for location (after the usage-data question, never at the same time), because the
+  suggestion is its point. The modes page leads back with "All places".
+- **Title page** (language, places, modes, settings): set like an 1835 title page, centred: the name, a
+  thick-and-thin rule, the subtitle, then the choices as entries of a contents page (left-aligned text inside).
+- **The gear**: the places and modes pages carry a gear at their top right, in the margin above the title: printed
+  solid in ink like a type ornament (eight square teeth, a round hole), 56 px in an 88 px target. It is the only
+  icon without words in the app, because everyone knows it.
+- **Settings page**: a full paper page over the screen it was opened from (not a step of its own: "Back" returns
+  to that screen as it was). A title page titled "Settings", then each setting as an entry: its name in Bodoni,
+  one Garamond line on what it is about, then all its options side by side in one ink box, the current one inked
+  in. Language: both languages, each named in its own language (English, Română); a tap switches at once and the
+  page's texts come in again in the new language. Usage data: Send, Don't send, its line saying what is sent and
+  what never is. One quiet "Back" at the foot. Room for more entries later (About, the version).
 - **The slip** (every camera screen): one paper slip at the bottom with an ink edge. Its first line is what
   to do now; one main button fills its width; smaller actions sit in one row under it. Nothing floats
-  elsewhere over the camera.
+  elsewhere over the camera. The row is short: Edit where the academy (or the bust) can be moved, "Type a
+  question" in Ask Sturdza, and always a quiet "Menu"; everything else is in the menu.
+- **The play menu**: a sheet that rises from the slip's "Menu" (like the story cards), headed by the mode's name with
+  the place under it. Ruled rows like a contents page, in Bodoni: Progress, the display switches, Settings, Leave
+  this mode; rows that don't apply there are left out (no progress while scanning, no switches without the
+  camera). A switch is its name, a line when needed (what it is, or that this phone can't do it), then all its
+  options side by side (Off, On) with the current one inked in, as on the settings page. One main button: "Back
+  to the camera" (on the guide, "Back"). The menu stays open until that button (or leaving the mode): Progress,
+  Settings and the leave question open over it, and closing them comes back to the menu; a story card or the quiz
+  that comes up rises in its place, and the menu is back after it. Leaving always asks first, in both modes.
 - **The sheet** (story, secrets, knowledge, finale): a taller slip with the thick-and-thin rule at its head,
   the title in Bodoni, the text in Garamond, the voice switch and the page count at its foot.
 - **The quiz**: the question in Bodoni, the answers as ruled entries lettered a, b, c.
@@ -112,4 +132,5 @@ the box fades in from its edges on the user's side, and the wall between the use
 - Text tells what is about to happen before it happens: a seal "will appear" when you go on, never "has appeared" before it has.
 - Backgrounds of full-screen overlays reach the screen's edges (the notch strip included).
 - A consent question (usage data) has no main action: both answers are plain buttons of the same weight, it says
-  what is sent and what never is, and where to change the answer. It is asked once, over the modes page.
+  what is sent and what never is, and where to change the answer (Settings, the gear). It is asked once, over the
+  places page.

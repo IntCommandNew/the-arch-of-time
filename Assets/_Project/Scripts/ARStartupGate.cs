@@ -114,6 +114,21 @@ public class ARStartupGate : MonoBehaviour
                              "Untick it so the gate can start it safely.");
     }
 
+    /// <summary>Editor tests only: pretend a permission is missing, so the app's "why" card shows.</summary>
+    public static bool EditorPretendMissing;
+
+    /// <summary>True when Android would ask for a permission this start needs (the app explains first).</summary>
+    public bool NeedsPermissionAsk(bool wantsAR)
+    {
+#if UNITY_EDITOR
+        return EditorPretendMissing;
+#elif UNITY_ANDROID
+        return !((!wantsAR || HasCamera()) && HasPreciseLocation());
+#else
+        return false;
+#endif
+    }
+
     /// <summary>Starts the startup sequence (permissions, ARCore checks, then AR).</summary>
     public void Begin()
     {

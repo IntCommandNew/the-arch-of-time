@@ -31,6 +31,7 @@ public class AskClient : MonoBehaviour
         public string answer;
         public string[] sources;
         public bool voice;              // Sturdza's voice can speak the answer's language
+        public string suggestion;       // a question the sources answer (with no_information), or empty
     }
 
     [Serializable]
@@ -57,6 +58,35 @@ public class AskClient : MonoBehaviour
 
     int version;      // bumped by Cancel(): an answer for an older question is dropped
     int speakVersion; // bumped by CancelSpeak(): a voice for an older answer is dropped
+
+    /// <summary>
+    /// Gets the server ready for the first question: Cloud Run stops it when nobody uses it, and this request starts
+    /// it again; the server then fills Claude's prompt cache with the sources (POST /warm, server/README.md).
+    /// Sends nothing about the visitor. Fire and forget: nothing waits for it, and a failure only means the first
+    /// answer is slower.
+    /// </summary>
+    public void Wake()
+    {
+        if (!IsSetUp) return;
+        StartCoroutine(SendWake());
+    }
+
+    IEnumerator SendWake()
+    {
+        float start = Time.realtimeSinceStartup;
+        // A body of "{}": Google's front end refuses a POST without one (HTTP 411, no Content-Length).
+        using var request = new UnityWebRequest(settings.url.TrimEnd('/') + "/warm", UnityWebRequest.kHttpVerbPOST)
+        {
+            uploadHandler = new UploadHandlerRaw(Encoding.UTF8.GetBytes("{}")),
+            downloadHandler = new DownloadHandlerBuffer(),
+            timeout = 30,
+        };
+        request.SetRequestHeader("Content-Type", "application/json");
+        request.SetRequestHeader("X-App-Token", settings.token.Trim());
+        yield return request.SendWebRequest();
+        int ms = Mathf.RoundToInt((Time.realtimeSinceStartup - start) * 1000f);
+        Debug.Log($"[AskClient] Wake {request.result} in {ms} ms (HTTP {request.responseCode})");
+    }
 
     /// <summary>A spoken answer is on its way.</summary>
     public bool IsFetchingVoice { get; private set; }

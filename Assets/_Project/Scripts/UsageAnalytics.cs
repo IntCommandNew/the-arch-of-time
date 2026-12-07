@@ -147,6 +147,7 @@ public class UsageAnalytics : MonoBehaviour
     static string StepName(AppController.State state) => state switch
     {
         AppController.State.ChoosingLanguage => "language",
+        AppController.State.ChoosingSite => "places",
         AppController.State.ChoosingMode => "modes",
         AppController.State.Guiding => "in_iasi_guide",
         AppController.State.CityCamera => "in_iasi_camera",
@@ -163,7 +164,8 @@ public class UsageAnalytics : MonoBehaviour
 
     static string ModeName(AppController app)
     {
-        if (app.Current == AppController.State.ChoosingLanguage || app.Current == AppController.State.ChoosingMode)
+        if (app.Current == AppController.State.ChoosingLanguage || app.Current == AppController.State.ChoosingSite ||
+            app.Current == AppController.State.ChoosingMode)
             return "none";
         if (app.AskMode) return "ask_sturdza";
         return app.Mode == GameMode.InCity ? "in_iasi" : "anywhere";

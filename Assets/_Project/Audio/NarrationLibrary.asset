@@ -27,6 +27,17 @@ MonoBehaviour:
     clip: {fileID: 8300000, guid: caf0c33288316c142bc82b58cc95237c, type: 3}
   - role: 1
     language: 0
+    text: "Welcome to the Academia Mih\u0103ilean\u0103! It is the year 1835, and
+      today our academy opens its doors in Ia\u0219i, in the houses of Petrache Cazimir,
+      next to the T\u0103lp\u0103lari Church. I have brought it here, beside you.
+      One day the academy will grow across the street, and an arch of carved stone
+      will join its two houses. The four pieces of that arch belong to the places
+      of our story in Ia\u0219i. I will give you a riddle for each, you will find
+      the place on a map, and its piece will appear around you. Learn what each place
+      remembers, and help me raise the arch."
+    clip: {fileID: 8300000, guid: 0840960b46d81ac4b9d53a3ae8f5cf04, type: 3}
+  - role: 1
+    language: 0
     text: The academy's seals
     clip: {fileID: 8300000, guid: 65c01d6818470f54e90579c8cba3edcb, type: 3}
   - role: 1
@@ -464,6 +475,11 @@ MonoBehaviour:
     clip: {fileID: 8300000, guid: 758eb056b3e29154dab54167aff61bda, type: 3}
   - role: 0
     language: 0
+    text: 'Not every answer was right. Try the questions once more: if they are all
+      right, a seal will appear.'
+    clip: {fileID: 8300000, guid: 3b103fa246ba5fd4e97049a24c708e54, type: 3}
+  - role: 0
+    language: 0
     text: The arch rises again
     clip: {fileID: 8300000, guid: cdc7a740e2f35864f8c7e41f8869135b, type: 3}
   - role: 0
@@ -471,6 +487,11 @@ MonoBehaviour:
     text: You have found all four pieces. Back where the academy stood, the arch
       can rise again. Watch the years pass.
     clip: {fileID: 8300000, guid: 67d24c137bcb1344ca0167ae1705acd5, type: 3}
+  - role: 0
+    language: 0
+    text: You have found all four pieces. Now the arch can rise again beside the
+      academy. Watch the years pass.
+    clip: {fileID: 8300000, guid: 194332a0e8327c6478fcb1d9d73340af, type: 3}
   - role: 0
     language: 0
     text: The arch is finished. Carved stone now joins the academy's two houses above
@@ -518,6 +539,19 @@ MonoBehaviour:
       G\u0103se\u0219te-le, afl\u0103 ce \xEE\u0219i aminte\u0219te fiecare loc \u0219i
       ajut\u0103-m\u0103 s\u0103 \xEEnal\u021B arcul."
     clip: {fileID: 8300000, guid: 502e37a558dd5744bb682d73d1c8c26a, type: 3}
+  - role: 1
+    language: 1
+    text: "Bine ai venit la Academia Mih\u0103ilean\u0103! Suntem \xEEn anul 1835,
+      iar ast\u0103zi academia noastr\u0103 \xEE\u0219i deschide por\u021Bile la
+      Ia\u0219i, \xEEn casele lui Petrache Cazimir, l\xE2ng\u0103 Biserica T\u0103lp\u0103lari.
+      Am adus-o aici, l\xE2ng\u0103 tine. \xCEntr-o zi, academia va cre\u0219te peste
+      drum, iar un arc din piatr\u0103 cioplit\u0103 \xEEi va uni cele dou\u0103
+      case. Cele patru piese ale acestui arc apar\u021Bin locurilor pove\u0219tii
+      noastre din Ia\u0219i. \xCE\u021Bi voi da c\xE2te o ghicitoare pentru fiecare,
+      vei g\u0103si locul pe hart\u0103, iar piesa lui va ap\u0103rea \xEEn jurul
+      t\u0103u. Afl\u0103 ce \xEE\u0219i aminte\u0219te fiecare loc \u0219i ajut\u0103-m\u0103
+      s\u0103 \xEEnal\u021B arcul."
+    clip: {fileID: 8300000, guid: 83376bb946dcdfe4397ac708d9fd883a, type: 3}
   - role: 1
     language: 1
     text: Sigiliile academiei
@@ -976,6 +1010,11 @@ MonoBehaviour:
     clip: {fileID: 8300000, guid: 4c84668aaeb014a49b4c908257256ccc, type: 3}
   - role: 0
     language: 1
+    text: "Nu toate r\u0103spunsurile au fost corecte. Mai \xEEncearc\u0103 o dat\u0103
+      \xEEntreb\u0103rile: dac\u0103 toate sunt corecte, va ap\u0103rea un sigiliu."
+    clip: {fileID: 8300000, guid: 0f32adc44744e8b498622223efec4cad, type: 3}
+  - role: 0
+    language: 1
     text: "Arcul se \xEEnal\u021B\u0103 din nou"
     clip: {fileID: 8300000, guid: 856d37c20f084194cba1fc253438523c, type: 3}
   - role: 0
@@ -983,6 +1022,11 @@ MonoBehaviour:
     text: "Ai g\u0103sit toate cele patru piese. \xCEnapoi acolo unde a stat academia,
       arcul se poate \xEEn\u0103l\u021Ba din nou. Prive\u0219te cum trec anii."
     clip: {fileID: 8300000, guid: 7af99a8767d3e9d4995b626b51ccee5f, type: 3}
+  - role: 0
+    language: 1
+    text: "Ai g\u0103sit toate cele patru piese. Acum arcul se poate \xEEn\u0103l\u021Ba
+      din nou l\xE2ng\u0103 academie. Prive\u0219te cum trec anii."
+    clip: {fileID: 8300000, guid: 3f23ad5cd2c9f0c4cb6d096269755cd2, type: 3}
   - role: 0
     language: 1
     text: "Arcul este gata. Piatra cioplit\u0103 une\u0219te acum, peste strad\u0103,

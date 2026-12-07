@@ -7,6 +7,7 @@ using UnityEngine.UIElements;
 public enum AppScreen
 {
     Language, // the very first screen, until a language is chosen
+    Sites,    // choose a historic place of the university (the first page at every launch)
     Mode,     // choose how to play
     Guide,    // In Iasi: walking to the quest's current place, camera off
     CityAR,   // In Iasi: at the place, camera on (locating, then the academy or a piece)
@@ -51,13 +52,10 @@ public partial class AppUI : MonoBehaviour
     /// <summary>A way to play was chosen on the mode screen.</summary>
     public event Action<GameMode> ModeChosen;
 
-    /// <summary>In Iasi, the guide: "Open the camera", "Progress", "Modes".</summary>
+    /// <summary>In Iasi, the guide: "Open the camera" (the rest is in the menu).</summary>
     public event Action OpenCameraClicked;
-    public event Action GuideProgressClicked;
-    public event Action GuideModesClicked;
 
-    /// <summary>In Iasi, at the place: "Progress", "Try again" (anchor failed), the quest action, "Collect".</summary>
-    public event Action CityARProgressClicked;
+    /// <summary>In Iasi, at the place: "Try again" (anchor failed), the quest action, "Collect".</summary>
     public event Action CityARRetryClicked;
     public event Action CityARActionClicked;
     public event Action CityCollectClicked;
@@ -83,12 +81,8 @@ public partial class AppUI : MonoBehaviour
 
     /// <summary>Buttons of the explore screen.</summary>
     public event Action EditClicked;
-    public event Action ExploreProgressClicked;
     public event Action ExploreActionClicked;
     public event Action CollectPieceClicked;
-    public event Action OcclusionClicked;
-    /// <summary>In Iasi, at the academy: "Show the backdrop" / "Hide the backdrop".</summary>
-    public event Action BackdropClicked;
 
     /// <summary>The leave card's text (what goes away: the academy, or Sturdza's bust).</summary>
     public void SetLeaveText(string text)
@@ -114,7 +108,18 @@ public partial class AppUI : MonoBehaviour
     public event Action<string> AskSendClicked;
     public event Action AskCancelInputClicked;
 
-    /// <summary>"Modes" (scan, explore or ask screen): asks for confirmation first.</summary>
+    /// <summary>An example question was tapped (its text).</summary>
+    public event Action<string> AskChipClicked;
+
+    /// <summary>How many example questions stand above the asking buttons.</summary>
+    public const int AskChipSlots = 3;
+
+    /// <summary>The Then & Now photo's preview: "Close".</summary>
+    public event Action PhotoCloseClicked;
+    /// <summary>The Then & Now photo's preview: "Share the photo" (shown once it is saved).</summary>
+    public event Action PhotoShareClicked;
+
+    /// <summary>"Leave this mode" in the play menu: asks for confirmation first.</summary>
     public event Action LeaveModeClicked;
 
     /// <summary>The answer on the "Back to the modes?" card.</summary>
@@ -130,6 +135,7 @@ public partial class AppUI : MonoBehaviour
     Label askModeStatus, askHint, askQuestion, askAnswerText, leaveText;
     ScrollView askAnswer;
     VisualElement askInputRow, askMain, askVoiceRow;
+    readonly Button[] askChips = new Button[AskChipSlots];
     Label askVoiceNote;
     Button askVoiceButton;
     TextField askInput;
@@ -178,7 +184,6 @@ public partial class AppUI : MonoBehaviour
     Label guideAccuracy;
     Button openCameraButton;
     Label cityARHint;
-    Button cityARProgressButton;
     Button cityARRetryButton;
     Button cityARActionButton;
     Button cityCollectButton;
@@ -203,9 +208,10 @@ public partial class AppUI : MonoBehaviour
     Label piecesCount;
     Button exploreActionButton;
     Button collectPieceButton;
-    Button occlusionButton, cityOcclusionButton;
-    Button cityBackdropButton;
     VisualElement leaveConfirm;
+    VisualElement photoPreview, photoPreviewImage;
+    Label photoStatus;
+    Button photoShareButton;
 
     // Every button wired in OnEnable, so OnDisable can unwire them.
     readonly List<(Button button, Action handler)> wiredButtons = new List<(Button, Action)>();
@@ -228,6 +234,7 @@ public partial class AppUI : MonoBehaviour
         safeArea = Find<VisualElement>("safe-area");
         backdrop = Find<VisualElement>("backdrop");
         screens[AppScreen.Language] = Find<VisualElement>("screen-language");
+        screens[AppScreen.Sites] = Find<VisualElement>("screen-sites");
         screens[AppScreen.Mode] = Find<VisualElement>("screen-mode");
         screens[AppScreen.Guide] = Find<VisualElement>("screen-guide");
         screens[AppScreen.CityAR] = Find<VisualElement>("screen-city-ar");
@@ -244,10 +251,15 @@ public partial class AppUI : MonoBehaviour
         Localization.Changed += OnLanguageChanged;
 
         SetUpStartScreens();
+        SetUpSites();
+        SetUpSettings();
+        SetUpWho();
+        SetUpMenu();
         SetUpCity();
         SetUpScan();
         SetUpAdjustPanel();
         SetUpExplore();
+        SetUpPhoto();
         SetUpQuest();
         BuildTuning(); // the developer tuning panel, if LightingTuner set it up (again after a rebuild)
         AddBleeds();
@@ -297,12 +309,12 @@ public partial class AppUI : MonoBehaviour
         MarkCurrentLanguage();
     }
 
-    /// The mode screen's language line: the current language is inked in.
+    /// The settings page's language options: the current language is inked in.
     void MarkCurrentLanguage()
     {
         bool romanian = Localization.Current == Language.Romanian;
-        languageEnglish?.EnableInClassList("langline__option--current", !romanian);
-        languageRomanian?.EnableInClassList("langline__option--current", romanian);
+        languageEnglish?.EnableInClassList("options__option--current", !romanian);
+        languageRomanian?.EnableInClassList("options__option--current", romanian);
     }
 
     void OnLanguageChanged()
@@ -315,12 +327,19 @@ public partial class AppUI : MonoBehaviour
             PlayEnter(modeHead, "is-refreshing");
             PlayEnter(modeEntries, "is-refreshing");
         }
+        else if (CurrentScreen == AppScreen.Sites)
+        {
+            PlayEnter(sitesHead, "is-refreshing");
+            PlayEnter(sitesEntries, "is-refreshing");
+        }
+        RefreshSettingsTexts();
     }
 
     // Screens
     public void ShowScreen(AppScreen screen)
     {
         CurrentScreen = screen;
+        UpdateMenuVisibility();
         foreach (var pair in screens)
             SetVisible(pair.Value, pair.Key == screen && !BaseCovered);
         // The menu screens hide the camera view completely (it may still be running behind them).
@@ -397,6 +416,18 @@ public partial class AppUI : MonoBehaviour
     {
         SetVisible(askHoldButton, hold);
         askTypeButton?.SetEnabled(type);
+        foreach (var chip in askChips) chip?.SetEnabled(type);
+    }
+
+    /// <summary>The example questions above the asking buttons (fewer than the slots: the rest are hidden).</summary>
+    public void SetAskChips(string[] questions)
+    {
+        for (int i = 0; i < AskChipSlots; i++)
+        {
+            bool used = questions != null && i < questions.Length;
+            SetVisible(askChips[i], used);
+            if (used && askChips[i] != null) askChips[i].text = questions[i];
+        }
     }
 
     /// <summary>The in-city mode's progress on the mode screen.</summary>
@@ -447,8 +478,6 @@ public partial class AppUI : MonoBehaviour
         bool showAction = !string.IsNullOrEmpty(action) && !showCollect && !showRetry;
         if (showAction && cityARActionButton != null) cityARActionButton.text = action;
         SetVisible(cityARActionButton, showAction);
-        // Alone, "Progress" takes the whole row.
-        cityARProgressButton?.EnableInClassList("btn--narrow", showCollect || showRetry || showAction);
     }
 
     public void SetStartingDetail(string text)
@@ -549,34 +578,43 @@ public partial class AppUI : MonoBehaviour
         SetVisible(exploreActionButton, showAction);
     }
 
-    /// <summary>The "Hidden by real objects" option: its text, and whether it can be used.</summary>
-    public void SetOcclusionButton(string text, bool enabled)
-    {
-        foreach (var button in new[] { occlusionButton, cityOcclusionButton })
-        {
-            if (button == null) continue;
-            button.text = text ?? "";
-            button.SetEnabled(enabled);
-        }
-    }
-
-    /// <summary>The backdrop switch (In Iasi, at the academy): its text, if it shows, if it can be used.</summary>
-    public void SetBackdropButton(string text, bool visible, bool enabled)
-    {
-        if (cityBackdropButton == null) return;
-        cityBackdropButton.text = text ?? "";
-        cityBackdropButton.SetEnabled(enabled);
-        SetVisible(cityBackdropButton, visible);
-    }
-
     /// <summary>Shows the "Help improve the app?" card (usage data) over the current screen.</summary>
     public void SetAnalyticsConfirmVisible(bool visible) => SetVisible(analyticsConfirm, visible);
 
     /// <summary>The mode page's usage data line: the current answer inked in (none before it is asked).</summary>
     public void MarkAnalyticsConsent(bool asked, bool given)
     {
-        analyticsOn?.EnableInClassList("langline__option--current", asked && given);
-        analyticsOff?.EnableInClassList("langline__option--current", asked && !given);
+        analyticsOn?.EnableInClassList("options__option--current", asked && given);
+        analyticsOff?.EnableInClassList("options__option--current", asked && !given);
+    }
+
+    /// <summary>Shows the Then & Now print over the camera view (null: hides it); the screen under it hides.</summary>
+    public void SetPhotoPreview(Texture2D print)
+    {
+        if (photoPreviewImage != null)
+            photoPreviewImage.style.backgroundImage =
+                print != null ? new StyleBackground(print) : new StyleBackground();
+        SetVisible(photoPreview, print != null);
+        ShowScreen(CurrentScreen);
+    }
+
+    /// <summary>
+    /// The preview's first line: saving (null), saved (true: "Share the photo" appears) or not saved (false).
+    /// </summary>
+    public void SetPhotoSaved(bool? saved)
+    {
+        string key = saved == null ? "photo.saving" : saved.Value ? "photo.saved" : "photo.saveFailed";
+        if (photoStatus != null) photoStatus.text = Localization.Ui(key);
+        SetVisible(photoShareButton, saved == true);
+    }
+
+    /// <summary>The Then & Now print is shown.</summary>
+    public bool IsPhotoPreviewOpen => IsOpen(photoPreview);
+
+    /// <summary>Hides the whole interface while a photo is taken (the camera view and the academy only).</summary>
+    public void SetHiddenForPhoto(bool hidden)
+    {
+        if (root != null) root.style.display = hidden ? DisplayStyle.None : DisplayStyle.Flex;
     }
 
     /// <summary>Shows the "Back to the modes?" card over the current screen.</summary>
@@ -678,10 +716,14 @@ public partial class AppUI : MonoBehaviour
             askHoldButton.RegisterCallback<PointerCancelEvent>(_ => AskHoldEnded?.Invoke(), TrickleDown.TrickleDown);
             askHoldButton.RegisterCallback<PointerCaptureOutEvent>(_ => AskHoldEnded?.Invoke());
         }
+        for (int i = 0; i < AskChipSlots; i++)
+        {
+            var chip = askChips[i] = Find<Button>("btn-ask-chip-" + i);
+            Wire(chip, () => AskChipClicked?.Invoke(chip.text));
+        }
         askTypeButton = Find<Button>("btn-ask-type");
         Wire(askTypeButton, () => AskTypeClicked?.Invoke());
         Wire(Find<Button>("btn-ask-edit"), () => AskEditClicked?.Invoke());
-        Wire(Find<Button>("btn-leave-from-ask"), () => LeaveModeClicked?.Invoke());
 
         startingDetail = Find<Label>("starting-detail");
         blockedTitle = Find<Label>("blocked-title");
@@ -705,15 +747,11 @@ public partial class AppUI : MonoBehaviour
         guideAccuracy = Find<Label>("guide-accuracy");
         openCameraButton = Find<Button>("btn-open-camera");
         Wire(openCameraButton, () => OpenCameraClicked?.Invoke());
-        Wire(Find<Button>("btn-guide-progress"), () => GuideProgressClicked?.Invoke());
-        Wire(Find<Button>("btn-guide-modes"), () => GuideModesClicked?.Invoke());
 
         cityARHint = Find<Label>("city-ar-hint");
-        cityARProgressButton = Find<Button>("btn-city-ar-progress");
         cityARRetryButton = Find<Button>("btn-city-ar-retry");
         cityARActionButton = Find<Button>("btn-city-ar-action");
         cityCollectButton = Find<Button>("btn-city-collect");
-        Wire(cityARProgressButton, () => CityARProgressClicked?.Invoke());
         Wire(cityARRetryButton, () => CityARRetryClicked?.Invoke());
         Wire(cityARActionButton, () => CityARActionClicked?.Invoke());
         Wire(cityCollectButton, () => CityCollectClicked?.Invoke());
@@ -724,7 +762,6 @@ public partial class AppUI : MonoBehaviour
         scanHint = Find<Label>("scan-hint");
         placeButton = Find<Button>("btn-place");
         Wire(placeButton, () => PlaceClicked?.Invoke());
-        Wire(Find<Button>("btn-leave-from-scan"), () => LeaveModeClicked?.Invoke());
     }
 
     void SetUpAdjustPanel()
@@ -790,22 +827,25 @@ public partial class AppUI : MonoBehaviour
         piecesCount = Find<Label>("pieces-count");
         exploreActionButton = Find<Button>("btn-explore-action");
         collectPieceButton = Find<Button>("btn-collect-piece");
-        occlusionButton = Find<Button>("btn-occlusion");
         leaveConfirm = Find<VisualElement>("confirm-leave");
         leaveText = Find<Label>("leave-text");
         Wire(Find<Button>("btn-edit"), () => EditClicked?.Invoke());
-        Wire(Find<Button>("btn-explore-progress"), () => ExploreProgressClicked?.Invoke());
         Wire(exploreActionButton, () => ExploreActionClicked?.Invoke());
         Wire(collectPieceButton, () => CollectPieceClicked?.Invoke());
-        Wire(occlusionButton, () => OcclusionClicked?.Invoke());
-        cityOcclusionButton = Find<Button>("btn-city-occlusion");
-        Wire(cityOcclusionButton, () => OcclusionClicked?.Invoke());
-        cityBackdropButton = Find<Button>("btn-city-backdrop");
-        Wire(cityBackdropButton, () => BackdropClicked?.Invoke());
-        Wire(Find<Button>("btn-leave-from-explore"), () => LeaveModeClicked?.Invoke());
         Wire(Find<Button>("btn-leave-confirm"), () => LeaveModeAnswered?.Invoke(true));
         Wire(Find<Button>("btn-leave-cancel"), () => LeaveModeAnswered?.Invoke(false));
         SetLeaveConfirmVisible(false);
+    }
+
+    void SetUpPhoto()
+    {
+        photoPreview = Find<VisualElement>("photo-preview");
+        photoPreviewImage = Find<VisualElement>("photo-preview-image");
+        photoStatus = Find<Label>("photo-status");
+        photoShareButton = Find<Button>("btn-photo-share");
+        Wire(photoShareButton, () => PhotoShareClicked?.Invoke());
+        Wire(Find<Button>("btn-photo-close"), () => PhotoCloseClicked?.Invoke());
+        SetVisible(photoPreview, false);
     }
 
     void SelectAdjustTab(int index)
@@ -886,7 +926,7 @@ public partial class AppUI : MonoBehaviour
     void AddBleeds()
     {
         bleeds.Clear();
-        foreach (var className in new[] { "sheet-layer", "progress", "map", "screen--dimmed" })
+        foreach (var className in new[] { "sheet-layer", "progress", "map", "settings", "screen--dimmed" })
         {
             root.Query<VisualElement>(className: className).ForEach(overlay =>
             {

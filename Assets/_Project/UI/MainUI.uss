@@ -90,6 +90,22 @@
     display: none;
 }
 
+/* The Then & Now photo's preview: the print, whole, above the slip (its last button sits in the thumb's reach). */
+.photo-preview {
+    padding: 32px 24px 24px 24px;
+}
+
+/* Grows from nothing: an element with a background image otherwise takes the image's own size (the print is
+   2900 px tall) and pushes the slip off the screen. */
+.photo-preview__image {
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0;
+    min-height: 0;
+    margin: 0 0 24px 0;
+    -unity-background-scale-mode: scale-to-fit;
+}
+
 /* The thick-and-thin rule over a printed article (Albina Romaneasca): the head of a sheet, the title page. */
 .rule {
     margin: 0 0 24px 0;
@@ -170,12 +186,6 @@
 }
 
 /* A full-width option line (e.g. "Hidden by real objects: off"). */
-.btn--switch {
-    flex-grow: 0;
-    flex-basis: auto;
-    margin: 12px 0 0 0;
-}
-
 
 .btn--tool {
     flex-grow: 1;
@@ -210,7 +220,7 @@
     font-size: 36px;
 }
 
-/* Title page (language, modes): set like an 1835 title page. */
+/* Title page (language, places, modes, settings): set like an 1835 title page. */
 .titlepage {
     padding: 96px 64px 48px 64px;
 }
@@ -257,45 +267,32 @@
     opacity: 0;
 }
 
-/* The language line at the page's foot: its name, then both languages, each in its own language; the
-   current one is inked in, like the stamped box of an option that is on. */
-.langline {
-    flex-direction: row;
-    align-items: center;
-    margin: 32px 0 0 0;
-    padding: 32px 8px 0 8px;
+/* A setting on the settings page: an entry of the page (a ruled row): its name, what it is about, then its
+   options. */
+.setting {
+    padding: 40px 8px 40px 8px;
     border-top-width: 2px;
     border-color: var(--ink);
 }
 
-.langline__label {
-    flex-shrink: 0;
-    width: 180px; /* the same in both languages, so the options don't move under the finger */
-    margin: 0 32px 0 0;
-    padding: 0;
-    -unity-font-definition: url("Fonts/EBGaramond-Variable.ttf");
-    font-size: 38px;
-    color: var(--ink-soft);
-    -unity-text-align: middle-left;
-    white-space: normal; /* "Date de utilizare" takes two lines */
+.setting__name {
+    font-size: 52px;
 }
 
-/* A second line under the language (usage data): the same row, without the rule above it. */
-.langline--next {
-    margin-top: 16px;
-    padding-top: 0;
-    border-top-width: 0;
+.setting__options {
+    margin-top: 24px;
 }
 
-.langline__options {
-    flex-grow: 1;
+/* A choice between a few options, all shown side by side in one ink box; the current one is inked in, like the
+   stamped box of an option that is on. */
+.options {
     flex-direction: row;
     border-width: 2px;
     border-color: var(--ink);
     border-radius: 8px;
 }
 
-.langline__option {
+.options__option {
     flex-grow: 1;
     flex-basis: 0;
     min-height: 88px;
@@ -310,27 +307,114 @@
     white-space: normal;
 }
 
-.langline__option--first {
+.options__option--first {
     border-right-width: 2px;
     border-color: var(--ink);
     border-top-left-radius: 6px;
     border-bottom-left-radius: 6px;
 }
 
-.langline__option--last {
+.options__option--last {
     border-top-right-radius: 6px;
     border-bottom-right-radius: 6px;
 }
 
-.langline__option:active {
+.options__option:active {
     background-color: var(--paper-deep);
 }
 
-.langline__option--current,
-.langline__option--current:active {
+.options__option--current,
+.options__option--current:active {
     background-color: var(--ink);
     color: var(--paper);
     -unity-font-style: bold;
+}
+
+/* The play menu (a sheet): ruled rows like a contents page. A row that opens something is one button; a display
+   switch is its name, a line (what it is, or why it can't be used), then its options (.options). */
+.menu__list {
+    border-bottom-width: 2px;
+    border-color: var(--ink);
+}
+
+.menu__item {
+    min-height: 104px;
+    margin: 0;
+    padding: 16px 8px;
+    border-width: 2px 0 0 0;
+    border-color: var(--ink);
+    border-radius: 0;
+    background-color: rgba(0, 0, 0, 0);
+    -unity-font-definition: url("Fonts/BodoniModa-Display.ttf");
+    font-size: 48px;
+    color: var(--ink);
+    -unity-text-align: middle-left;
+    white-space: normal;
+}
+
+.menu__item:active {
+    background-color: var(--paper-deep);
+}
+
+.menu__switch {
+    padding: 24px 8px 32px 8px;
+    border-top-width: 2px;
+    border-color: var(--ink);
+}
+
+.menu__name {
+    margin: 0;
+    padding: 0;
+    -unity-font-definition: url("Fonts/BodoniModa-Display.ttf");
+    font-size: 48px;
+    color: var(--ink);
+    white-space: normal;
+}
+
+.menu__note {
+    margin: 4px 0 0 0;
+    padding: 0;
+    -unity-font-definition: url("Fonts/EBGaramond-Variable.ttf");
+    font-size: 34px;
+    color: var(--ink-soft);
+    white-space: normal;
+}
+
+.menu__switch .options {
+    margin-top: 20px;
+}
+
+.options__option:disabled {
+    opacity: 0.4;
+}
+
+/* The gear at the top right of the places and modes pages: opens the settings page. The glyph is 56 px in an
+   88 px touch target, in the page's top margin (above the title). */
+.gear-button {
+    position: absolute;
+    top: 8px;
+    right: 16px;
+    width: 88px;
+    height: 88px;
+    margin: 0;
+    padding: 16px;
+    border-width: 0;
+    border-radius: 44px;
+    background-color: rgba(0, 0, 0, 0);
+}
+
+.gear-button:active {
+    background-color: var(--paper-deep);
+}
+
+.gear {
+    width: 56px;
+    height: 56px;
+}
+
+/* The settings page is paper to the screen's edges, over whatever screen it was opened from. */
+.settings > .bleed {
+    background-color: var(--paper);
 }
 
 /* An entry of the title page's contents: a ruled row, its text left-aligned. */
@@ -404,6 +488,32 @@
     -unity-font-style: bold;
     -unity-text-align: upper-left;
     white-space: normal;
+}
+
+/* The suggested place (the nearest one not completed): rose paper, the colour of "where you are now" (as the
+   current stop in the register). */
+.entry--suggested {
+    background-color: rgba(227, 180, 170, 0.55);
+}
+
+.entry--suggested:active {
+    background-color: var(--rose);
+}
+
+/* A short line at the title page's foot (e.g. while the suggestion waits for the visitor's position). */
+.titlepage__note {
+    margin: 32px 0 0 0;
+    padding: 0;
+    -unity-font-definition: url("Fonts/EBGaramond-Variable.ttf");
+    font-size: 36px;
+    color: var(--ink-soft);
+    -unity-text-align: middle-center;
+    white-space: normal;
+}
+
+/* Quiet buttons at the title page's foot ("All places"). */
+.titlepage__foot {
+    margin-top: 24px;
 }
 
 /* The engraved arch (ArchEmblem; drawing box 100 x 112). */
@@ -522,6 +632,20 @@
     flex-basis: auto;
     margin: 0;
     padding: 8px 28px;
+}
+
+/* Example questions: full-width quiet buttons, text to the left like a line of a list. */
+.ask__chips {
+    margin: 0 0 12px 0;
+}
+
+.ask__chip {
+    flex-grow: 0;
+    flex-basis: auto;
+    margin: 0 0 10px 0;
+    padding: 12px 24px;
+    -unity-text-align: middle-left;
+    white-space: normal;
 }
 
 /* Typing a question: the field, then Cancel and Ask him in fixed shares (1 : 2). */
@@ -735,7 +859,7 @@
 .guide__stage {
     margin: 0;
     padding: 0;
-    font-size: 30px;
+    font-size: 34px;
     color: var(--ink-soft);
     white-space: normal;
 }
@@ -778,7 +902,7 @@
     max-width: 520px; /* stays inside the ring below its centre */
     margin: 8px 0 0 0;
     padding: 0;
-    font-size: 32px;
+    font-size: 34px;
     color: var(--ink-soft);
     -unity-text-align: middle-center;
     white-space: normal;
@@ -788,7 +912,7 @@
 .guide__accuracy {
     margin: 0 0 16px 0;
     padding: 0;
-    font-size: 26px;
+    font-size: 34px;
     color: var(--ink-soft);
     -unity-text-align: middle-center;
     white-space: normal;

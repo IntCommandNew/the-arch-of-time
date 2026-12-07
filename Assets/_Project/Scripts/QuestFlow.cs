@@ -36,6 +36,9 @@ public class QuestFlow : MonoBehaviour
     /// <summary>The progress was reset with "Start over".</summary>
     public event Action StartedOver;
 
+    /// <summary>The quest is complete and the user asked for a "Then & Now" photo (the panel's quest button).</summary>
+    public event Action PhotoRequested;
+
     public GameMode Mode { get; private set; } = GameMode.Free;
     public bool Active { get; private set; }
 
@@ -57,7 +60,9 @@ public class QuestFlow : MonoBehaviour
     int question;
     float cardSince;            // usage data: when the current card opened
     string cardName;
+    const string HeadphonesKey = "Quest.HeadphonesShown";
     int rightAnswers;
+    bool quizRetried;           // the missed quiz of this stop was already offered once more
     int rightSlot;              // where the right answer is on screen
     readonly List<int> order = new List<int>(); // screen slot -> answer index in the content
 
@@ -207,6 +212,7 @@ public class QuestFlow : MonoBehaviour
                 break;
             case QuestPhase.Done:
                 hint = Localization.Ui("quest.complete");
+                action = Localization.Ui("quest.actionPhoto");
                 break;
         }
     }
@@ -225,6 +231,7 @@ public class QuestFlow : MonoBehaviour
             case QuestPhase.Knowledge: ShowKnowledge(GameProgress.CurrentStop(Mode), 0, false); break;
             case QuestPhase.Quiz: StartQuiz(GameProgress.CurrentStop(Mode)); break;
             case QuestPhase.Finale: ShowFinale(-1); break;
+            case QuestPhase.Done: PhotoRequested?.Invoke(); break;
         }
     }
 
@@ -330,7 +337,16 @@ public class QuestFlow : MonoBehaviour
     {
         greetedThisVisit = true;
         var greeting = Content.greeting;
-        Open(Card.Greeting, -1, greeting.speaker.Text, greeting.title.Text, greeting.text.Text, null,
+        // The very first greeting also says the story is read aloud (once, and only while the voice is on).
+        string note = null;
+        if (narrator != null && narrator.On && PlayerPrefs.GetInt(HeadphonesKey, 0) == 0)
+        {
+            note = Localization.Ui("quest.headphones");
+            PlayerPrefs.SetInt(HeadphonesKey, 1);
+            PlayerPrefs.Save();
+        }
+        Open(Card.Greeting, -1, greeting.speaker.Text, greeting.title.Text,
+             Mode == GameMode.Free && greeting.textFree != null ? greeting.textFree.Text : greeting.text.Text, note,
              Localization.Ui("common.continue"), seal: false);
     }
 
@@ -381,7 +397,7 @@ public class QuestFlow : MonoBehaviour
         if (step < 0)
         {
             title = Localization.Ui("finale.title");
-            body = finale.intro.Text;
+            body = Mode == GameMode.Free && finale.introFree != null ? finale.introFree.Text : finale.intro.Text;
             ui.SetFinaleYear(null);
         }
         else if (step < finale.steps.Length)
@@ -455,6 +471,7 @@ public class QuestFlow : MonoBehaviour
         var narrator = VoiceRole.Narrator;
         // The greeting (its title isn't read), what the seals are, the tutorial seal's secret.
         AddText(sturdza, content.greeting.text);
+        AddText(sturdza, content.greeting.textFree); // "Anywhere" has its own
         Add(sturdza, Ui("quest.sealIntroTitle"));
         AddText(sturdza, content.tutorialSeal.intro);
         AddText(narrator, content.tutorialSeal.title);
@@ -485,9 +502,11 @@ public class QuestFlow : MonoBehaviour
                 Add(narrator, Ui("quiz.resultTitle", right, total));
         Add(narrator, Ui("quiz.perfect"));
         Add(narrator, Ui("quiz.notPerfect"));
+        Add(narrator, Ui("quiz.notPerfectRetry"));
         // The finale; Sturdza reads his letter.
         Add(narrator, Ui("finale.title"));
         AddText(narrator, content.finale.intro);
+        AddText(narrator, content.finale.introFree);
         foreach (var step in content.finale.steps) AddText(narrator, step.text);
         Add(narrator, Ui("finale.legacyTitle"));
         AddText(narrator, content.finale.legacy);
@@ -542,6 +561,11 @@ public class QuestFlow : MonoBehaviour
 
             case Card.QuizResult:
                 CloseCards();
+                if (rightAnswers < Content.stops[stop].quiz.Length && !quizRetried)
+                {
+                    StartQuiz(stop, retry: true); // one more go before the seal is lost
+                    break;
+                }
                 GameProgress.MarkQuizDone(Mode, stop, rightAnswers == Content.stops[stop].quiz.Length);
                 Continue(fromStory: true); // a seal (all right), else the next riddle or the finale
                 break;
@@ -606,8 +630,9 @@ public class QuestFlow : MonoBehaviour
     }
 
     // Quiz
-    void StartQuiz(int stop)
+    void StartQuiz(int stop, bool retry = false)
     {
+        quizRetried = retry;
         question = 0;
         rightAnswers = 0;
         cardStop = stop;
@@ -672,13 +697,17 @@ public class QuestFlow : MonoBehaviour
         ui.HideQuiz();
         int total = stopData.quiz.Length;
         bool perfect = rightAnswers == total;
-        Analytics.Capture("quiz_result", Analytics.Props("stop", cardStop, "right", rightAnswers, "total", total));
+        Analytics.Capture("quiz_result", Analytics.Props("stop", cardStop, "right", rightAnswers, "total", total,
+            "retry", quizRetried));
         card = Card.QuizResult;
         TrackCard(Card.QuizResult, cardStop, 0);
-        string body = Localization.Ui(perfect ? "quiz.perfect" : "quiz.notPerfect");
+        bool offerRetry = !perfect && !quizRetried; // one more try, then the seal stays hidden
+        string body = Localization.Ui(
+            perfect ? "quiz.perfect" : offerRetry ? "quiz.notPerfectRetry" : "quiz.notPerfect");
         string title = Localization.Ui("quiz.resultTitle", rightAnswers, total);
         ui.ShowSheet(stopData.chapter.Text, title, body, null,
-            Localization.Ui(perfect ? "quiz.findSeal" : "common.continue"), seal: false);
+            Localization.Ui(perfect ? "quiz.findSeal" : offerRetry ? "quiz.tryAgain" : "common.continue"),
+            seal: false);
         Speak(VoiceRole.Narrator, title, body);
         Changed?.Invoke();
     }

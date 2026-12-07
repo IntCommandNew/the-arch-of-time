@@ -440,6 +440,7 @@ public class ArchPieces : MonoBehaviour
         if (aimed != IsAimed)
         {
             IsAimed = aimed;
+            if (aimed) Handheld.Vibrate(); // a short buzz: the item can be collected now
             if (!aimed) SetTint(Color.white);
             Changed?.Invoke();
         }

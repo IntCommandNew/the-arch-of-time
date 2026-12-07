@@ -7,6 +7,10 @@
     "text": {
       "en": "Welcome to the Academia Mihăileană! It is the year 1835, and today our academy opens its doors here, in the houses of Petrache Cazimir, next to the Tălpălari Church. One day the academy will grow across the street, and an arch of carved stone will join its two houses. The four pieces of that arch are hidden in the places of our story, all over Iași. Find them, learn what each place remembers, and help me raise the arch.",
       "ro": "Bine ai venit la Academia Mihăileană! Suntem în anul 1835, iar astăzi academia noastră își deschide porțile aici, în casele lui Petrache Cazimir, lângă Biserica Tălpălari. Într-o zi, academia va crește peste drum, iar un arc din piatră cioplită îi va uni cele două case. Cele patru piese ale acestui arc sunt ascunse în locurile poveștii noastre, prin tot Iașul. Găsește-le, află ce își amintește fiecare loc și ajută-mă să înalț arcul."
+    },
+    "textFree": {
+      "en": "Welcome to the Academia Mihăileană! It is the year 1835, and today our academy opens its doors in Iași, in the houses of Petrache Cazimir, next to the Tălpălari Church. I have brought it here, beside you. One day the academy will grow across the street, and an arch of carved stone will join its two houses. The four pieces of that arch belong to the places of our story in Iași. I will give you a riddle for each, you will find the place on a map, and its piece will appear around you. Learn what each place remembers, and help me raise the arch.",
+      "ro": "Bine ai venit la Academia Mihăileană! Suntem în anul 1835, iar astăzi academia noastră își deschide porțile la Iași, în casele lui Petrache Cazimir, lângă Biserica Tălpălari. Am adus-o aici, lângă tine. Într-o zi, academia va crește peste drum, iar un arc din piatră cioplită îi va uni cele două case. Cele patru piese ale acestui arc aparțin locurilor poveștii noastre din Iași. Îți voi da câte o ghicitoare pentru fiecare, vei găsi locul pe hartă, iar piesa lui va apărea în jurul tău. Află ce își amintește fiecare loc și ajută-mă să înalț arcul."
     }
   },
   "tutorialSeal": {
@@ -262,6 +266,10 @@
     "intro": {
       "en": "You have found all four pieces. Back where the academy stood, the arch can rise again. Watch the years pass.",
       "ro": "Ai găsit toate cele patru piese. Înapoi acolo unde a stat academia, arcul se poate înălța din nou. Privește cum trec anii."
+    },
+    "introFree": {
+      "en": "You have found all four pieces. Now the arch can rise again beside the academy. Watch the years pass.",
+      "ro": "Ai găsit toate cele patru piese. Acum arcul se poate înălța din nou lângă academie. Privește cum trec anii."
     },
     "steps": [
       {
