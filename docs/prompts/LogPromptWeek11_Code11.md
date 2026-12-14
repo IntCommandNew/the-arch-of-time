@@ -7,7 +7,7 @@
 | Conversation | Code 11 |
 | Topic | Reading the handoff file, the UX study's second run: new phone frames, the test kit rebuilt, the prompt with a comparison to run 1, the results copied back; the logs, the videos for GitHub and the week 11 push |
 | Date | 2026-12-14 |
-| Prompts | 9 |
+| Prompts | 10 |
 
 ## Summary
 
@@ -165,6 +165,22 @@ A new Claude Code session that started by reading the handoff file written at th
 
 **Files created or changed:** `README.md`, `docs/AIUsage.md`, `docs/prompts/LogPromptWeek11_Code09.md`, `LogPromptWeek11_Code10.md`, `Assets/_Project/Scripts/QuestMapView.cs`, `Assets/_Project/Editor/MeshExport.cs`, this log; the commit and push.
 
+### Prompt 10
+
+**Prompt:**
+
+> this line 'All three were recorded at home, not at the academy's site in Iași.' in @README.md is false. the third video is recorded at the faculty of informatics. while you do the fix, also make the fix plan for run 2 to get it on GitHub.
+
+**Attachments:** `README.md`
+
+**What was done:**
+
+- Corrected the README's video note: the first two videos were recorded at home, the third at the university's Faculty of Computer Science. The same correction in the kit's description of the phone frames taken from that recording.
+- Wrote the fix plan after run 2 (`docs/ux-study/results/run2/fix-plan.md`): every one of the 31 findings checked against the app's texts and code first. Two came from the kit, not the app: "Open the camera" looked active far away (the Unity Editor enables it for testing; on the phone it is grey), and the stone block behind the waiting line in the In Iasi camera. Others touch decisions already made (the gear, the icons, the flat needle, the free answer) or a technical limit (precise location with Geospatial). The rest is grouped into three batches for week 12 (small fixes, Ask Sturdza, medium fixes), with a list of decisions for the author, what waits, and the kit's fixes for run 3.
+- Linked the fix plan from the README's Week 11 section and the study's Runs table, then committed and pushed.
+
+**Files created or changed:** `README.md`, `docs/ux-study/results/run2/fix-plan.md`, `docs/ux-study/README.md`, `docs/ux-study/kit/ar-moments.md`, `CLAUDE.md` (local), this log; the commit and push.
+
 ## Outputs used in the project
 
 | Output | Where |
@@ -175,3 +191,4 @@ A new Claude Code session that started by reading the handoff file written at th
 | UX study run 2: 7 simulated users, findings, comparison with run 1 | `docs/ux-study/results/run2/`, `docs/ux-study/README.md` |
 | The week 11 videos for GitHub | `docs/videos/week11_video1/2/3_github.mp4` (uploaded by the user) |
 | Week 11 in the README, the AI usage page brought up to date, the week 11 push | `README.md`, `docs/AIUsage.md` |
+| The fix plan after run 2 | `docs/ux-study/results/run2/fix-plan.md` |

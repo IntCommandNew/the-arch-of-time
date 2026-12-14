@@ -23,8 +23,8 @@ Mihail Sturdza has since been remade as a marble statue (see `screens_en/S28-ask
 
 ## The current version on a phone (`phone/`, English, 14 December 2026)
 
-Frames from three screen recordings of the current version on the same phone, at home (a living room: a table, a rug,
-a sofa), **with the interface as it is now** (not cropped). They show the interface over the real camera image,
+Frames from three screen recordings of the current version on the same phone: two at home (a living room: a table, a rug,
+a sofa; P01 to P34) and one at a faculty of the university in Iași (P35 to P37), **with the interface as it is now** (not cropped). They show the interface over the real camera image,
 which the Editor screenshots can't. Low resolution (392 × 850), from compressed videos. Judge layout and wording
 from the screenshots in `screens_en/` / `screens_ro/`, and use these to see how it looks in the hand.
 

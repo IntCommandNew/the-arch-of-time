@@ -86,7 +86,7 @@ Each week we add what is new, a video of the new features, and screenshots where
   - Names are consistent in each language: "Arcul timpului" on the Romanian screens, English place names on the English ones.
   - Pieces and seals no longer appear inside walls, and the cards suggest lowering the phone and taking a break.
 - **The academy looks less artificial**: a brown roof, olive grass, worn stone paving and textures that catch the light, on the longer base that holds the arch and the bust.
-- **A second run of the study with simulated users** ([docs/ux-study](docs/ux-study/README.md), run 2): the test kit was rebuilt for this week's app and the same seven simulated users went through it, with a comparison with the first run. Of the first run's 29 findings, 5 are fixed and 9 improved; a few remain, such as text that doesn't follow the phone's text size, pale secondary text, the length of the In Iași walk, and Ask Sturdza opening only after a whole mode. The simulated score went from 63.6 to 57.5; the study points to its richer test kit as a likely reason, and only a test with real people can tell.
+- **A second run of the study with simulated users** ([docs/ux-study](docs/ux-study/README.md), run 2): the test kit was rebuilt for this week's app and the same seven simulated users went through it, with a comparison with the first run, and a [fix plan](docs/ux-study/results/run2/fix-plan.md) for next week. Of the first run's 29 findings, 5 are fixed and 9 improved; a few remain, such as text that doesn't follow the phone's text size, pale secondary text, the length of the In Iași walk, and Ask Sturdza opening only after a whole mode. The simulated score went from 63.6 to 57.5; the study points to its richer test kit as a likely reason, and only a test with real people can tell.
 
 **Video**
 
@@ -96,7 +96,7 @@ https://github.com/user-attachments/assets/05442558-401f-4b27-be6d-899cfb47b7e6
 
 https://github.com/user-attachments/assets/f610c57b-088d-4e36-822b-772036fefeb0
 
-The first video shows the start of the app and the Anywhere mode with this week's new screens (no sound). The second one shows Ask Sturdza with the new Adjust screen and his livelier head, with sound. The third one shows the In Iași guide opening the place in a map app (no sound). All three were recorded at home, not at the academy's site in Iași.
+The first video shows the start of the app and the Anywhere mode with this week's new screens (no sound). The second one shows Ask Sturdza with the new Adjust screen and his livelier head, with sound. The third one shows the In Iași guide opening the place in a map app (no sound). The first two were recorded at home and the third at the university's Faculty of Computer Science, not at the academy's site in Iași.
 
 **Screenshots**
 

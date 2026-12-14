@@ -17,7 +17,7 @@ results.
 | Run | Date | App version | Model | Simulated SUS (average of 7) | Results |
 |---|---|---|---|---|---|
 | run1 | 7 Dec 2026 | Week 10 (places page, settings, play menu, marble Sturdza, Then & Now photo) | Claude Sonnet 5.5 (Claude Code) | 63.6 | [summary](results/run1/summary.md), [findings](results/run1/findings.md), [fix plan](results/run1/fix-plan.md) |
-| run2 | 14 Dec 2026 | Week 11 (run 1's fixes, About page, permission card, how-to cards, new Adjust slip, map help and clues, quiz retry, walking guide with a map app, In Iași answers) | Claude Sonnet 5.5 (Claude Code) | 57.5 | [summary](results/run2/summary.md), [findings](results/run2/findings.md), [compared with run 1](results/run2/vs-earlier-run.md) |
+| run2 | 14 Dec 2026 | Week 11 (run 1's fixes, About page, permission card, how-to cards, new Adjust slip, map help and clues, quiz retry, walking guide with a map app, In Iași answers) | Claude Sonnet 5.5 (Claude Code) | 57.5 | [summary](results/run2/summary.md), [findings](results/run2/findings.md), [compared with run 1](results/run2/vs-earlier-run.md), [fix plan](results/run2/fix-plan.md) |
 
 ## Files
 
