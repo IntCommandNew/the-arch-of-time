@@ -7,7 +7,7 @@
 | Conversation | Code 11 |
 | Topic | Reading the handoff file, the UX study's second run: new phone frames, the test kit rebuilt, the prompt with a comparison to run 1, the results copied back; the logs, the videos for GitHub and the week 11 push |
 | Date | 2026-12-14 |
-| Prompts | 10 |
+| Prompts | 12 |
 
 ## Summary
 
@@ -180,6 +180,34 @@ A new Claude Code session that started by reading the handoff file written at th
 - Linked the fix plan from the README's Week 11 section and the study's Runs table, then committed and pushed.
 
 **Files created or changed:** `README.md`, `docs/ux-study/results/run2/fix-plan.md`, `docs/ux-study/README.md`, `docs/ux-study/kit/ar-moments.md`, `CLAUDE.md` (local), this log; the commit and push.
+
+### Prompt 11
+
+**Prompt:**
+
+> update the handoff file.
+
+**Attachments:** None
+
+**What was done:**
+
+- Rewrote `docs/Handoff.md` for the next session (week 12): where things stand after the week 11 push, the choices for week 12 (the run 2 fix plan and the decisions it needs, the more cinematic finale, text sizes, tests on a walk), this session's decisions and gotchas, the Git, phone and Editor state.
+
+**Files created or changed:** `docs/Handoff.md` (local), this log.
+
+### Prompt 12
+
+**Prompt:**
+
+> log this prompt first, create another local backup commit, create a commit for GitHub and push it, then update the handoff file.
+
+**Attachments:** None
+
+**What was done:**
+
+- Logged this prompt first, then made a local backup commit (`backup/2026-12-14-week11-log`, on top of the previous backup), committed this log to `main` and pushed it, then brought the handoff file's Git state up to date.
+
+**Files created or changed:** this log; `docs/Handoff.md` (local); the backup, the commit and push.
 
 ## Outputs used in the project
 
