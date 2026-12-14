@@ -23,26 +23,29 @@
             </ui:VisualElement>
             <!-- The arch not yet built: every piece hatched. -->
             <ArchEmblem name="language-arch" class="arch arch--title" />
+            <!-- The language list (rows built by AppUI.Language: flag, name, mark); a tap chooses, Continue goes on. -->
             <ui:VisualElement class="titlepage__entries">
-                <ui:Button name="btn-lang-en" class="entry">
-                    <ui:Label text="#language.english" class="entry__name" />
-                    <ui:Label text="#language.englishText" class="entry__text" />
-                </ui:Button>
-                <ui:Button name="btn-lang-ro" class="entry">
-                    <ui:Label text="#language.romanian" class="entry__name" />
-                    <ui:Label text="#language.romanianText" class="entry__text" />
-                </ui:Button>
+                <ui:Label text="#language.choose" class="language__prompt" />
+                <ui:VisualElement name="language-list-first" class="language-list" />
+                <ui:Button name="btn-language-continue" text="#common.continue" class="btn btn--primary language__continue" />
             </ui:VisualElement>
         </ui:VisualElement>
 
         <!-- Places: the university's historic places, one experience each (the first page at every launch). Only the
              academy is open so far; the others are in the works. The suggested place (the nearest one not completed)
              is on rose paper, its status line saying why. -->
-        <ui:VisualElement name="screen-sites" class="screen titlepage is-hidden">
+        <ui:VisualElement name="screen-sites" class="screen titlepage identity-page is-hidden">
+            <!-- The university's identity band (an ultramarine block over a silver band with its logo). -->
+            <ui:VisualElement class="identity">
+                <ui:VisualElement class="identity__block" />
+                <ui:VisualElement class="identity__band">
+                    <ui:Image class="identity__logo" />
+                    <ui:Label text="#sites.subtitle" class="identity__name is-hidden" />
+                </ui:VisualElement>
+            </ui:VisualElement>
             <ui:VisualElement class="titlepage__head">
                 <ui:Label text="#sites.title" class="titlepage__title" />
                 <ui:VisualElement class="rule rule--centred"><ui:VisualElement class="rule__thick" /><ui:VisualElement class="rule__thin" /></ui:VisualElement>
-                <ui:Label text="#sites.subtitle" class="titlepage__subtitle" />
             </ui:VisualElement>
             <ui:VisualElement class="titlepage__entries">
                 <ui:Button name="btn-site-academy" class="entry">
@@ -63,8 +66,6 @@
             </ui:VisualElement>
             <!-- While the suggestion waits for the visitor's position. -->
             <ui:Label name="sites-note" text="" class="titlepage__note is-hidden" />
-            <!-- Settings (the language, usage data). -->
-            <ui:Button name="btn-sites-settings" class="gear-button"><GearGlyph class="gear" /></ui:Button>
         </ui:VisualElement>
 
         <!-- Modes: two ways to play, each with its own progress (its own arch). -->
@@ -106,8 +107,6 @@
                 <ui:Button name="btn-mode-all-sites" text="#common.allSites" class="btn btn--quiet" />
                 <ui:Button name="btn-mode-who" text="#who.button" class="btn btn--quiet" />
             </ui:VisualElement>
-            <!-- Settings (the language, usage data). -->
-            <ui:Button name="btn-mode-settings" class="gear-button"><GearGlyph class="gear" /></ui:Button>
         </ui:VisualElement>
 
         <!-- Guide: walking to the quest's current place with the camera off. Far: distance and compass
@@ -117,6 +116,11 @@
                 <ui:Label name="guide-name" text="" class="guide__name" />
                 <ui:VisualElement class="rule"><ui:VisualElement class="rule__thick" /><ui:VisualElement class="rule__thin" /></ui:VisualElement>
                 <ui:Label name="guide-riddle" text="" class="guide__riddle" />
+                <!-- The riddle's answer, or the button that shows it (no penalty: this mode has no points). -->
+                <ui:Label name="guide-answer" text="" class="guide__answer is-hidden" />
+                <ui:Button name="btn-show-answer" text="#guide.showAnswer" class="btn btn--quiet guide__action is-hidden" />
+                <!-- The streets: the place in the phone's own map app (not while the answer is still hidden). -->
+                <ui:Button name="btn-map-app" text="#guide.mapApp" class="btn btn--quiet guide__action is-hidden" />
                 <ui:Label name="guide-stage" text="" class="guide__stage" />
             </ui:VisualElement>
             <GuideDial name="guide-dial" class="dial">
@@ -124,10 +128,11 @@
                 <ui:Label name="guide-small" text="" class="dial__small" />
             </GuideDial>
             <ui:VisualElement class="guide__foot">
+                <ui:Label name="guide-safety" text="#guide.safety" class="guide__safety is-hidden" />
                 <ui:Label name="guide-accuracy" text="" class="guide__accuracy" />
-                <ui:Button name="btn-open-camera" text="#guide.openCamera" class="btn btn--primary" />
-                <ui:VisualElement class="quiet-row">
-                    <ui:Button name="btn-guide-menu" text="#menu.open" class="btn btn--quiet" />
+                <ui:VisualElement class="slip-actions">
+                    <ui:Button name="btn-open-camera" class="btn btn--primary btn--icon-text"><IconGlyph icon="Camera" class="btn__icon" /><ui:Label text="#guide.openCamera" class="btn__label" /></ui:Button>
+                    <ui:Button name="btn-guide-menu" class="icon-button"><IconGlyph icon="Menu" class="icon" /></ui:Button>
                 </ui:VisualElement>
             </ui:VisualElement>
         </ui:VisualElement>
@@ -159,90 +164,135 @@
 
         <!-- Scan / Place: "Place here" is enabled once the reticle is on the ground. -->
         <ui:VisualElement name="screen-scan" class="screen screen--bottom is-hidden" picking-mode="Ignore">
+            <!-- Taps on the camera view: a tap on the ring places the model there. -->
+            <ui:VisualElement name="scan-tap" class="tap-catcher" />
             <ui:VisualElement class="slip">
                 <ui:Label name="scan-hint" text="" class="hint" picking-mode="Ignore" />
-                <ui:Button name="btn-place" text="#scan.place" class="btn btn--primary" />
-                <ui:VisualElement class="quiet-row">
-                    <ui:Button name="btn-scan-menu" text="#menu.open" class="btn btn--quiet" />
+                <ui:VisualElement class="slip-actions">
+                    <ui:Button name="btn-place" text="#scan.place" class="btn btn--primary" />
+                    <ui:Button name="btn-scan-help" class="icon-button"><IconGlyph icon="Help" class="icon" /></ui:Button>
+                    <ui:Button name="btn-scan-menu" class="icon-button"><IconGlyph icon="Menu" class="icon" /></ui:Button>
                 </ui:VisualElement>
             </ui:VisualElement>
         </ui:VisualElement>
 
-        <!-- Adjust: the model is placed. Drag / twist on the camera view; the slip has a tab per kind of change
-             (only the selected tab's tools are shown). The slip blocks touches, so gestures that start on it
-             don't move the model. -->
+        <!-- Adjust (docs/Design.md, The Adjust slip): the gestures move, turn and resize the model, so the slip is small.
+             The strip at its top folds the controls away (and back); under it two pages, one shown at a time: Options
+             (the options gestures can't set) and Fine controls (the caption, the four words and
+             their instruments). Place again (or Cancel), Done and the ? (how to move it) always stay. The slip blocks
+             touches, so gestures that start on it don't move the model. -->
         <ui:VisualElement name="screen-adjust" class="screen screen--bottom is-hidden" picking-mode="Ignore">
-            <ui:VisualElement class="slip">
-                <ui:Label name="adjust-hint" text="" class="hint" picking-mode="Ignore" />
-                <!-- Live values: size, front bearing, height. -->
-                <ui:VisualElement class="readout">
-                    <ui:VisualElement class="readout__item">
-                        <ui:Label name="readout-size" text="&#xD7;1" class="readout__value" />
-                        <ui:Label text="#adjust.size" class="readout__label" />
+            <ui:VisualElement name="adjust-slip" class="slip adjust-slip">
+                <ui:Button name="btn-adjust-fold" class="adjust-fold"><IconGlyph name="adjust-fold-icon" icon="FoldDown" class="adjust-fold__icon" /></ui:Button>
+                <ui:VisualElement name="adjust-body" class="adjust-body">
+                    <!-- The two pages as two words, the current one underlined with the thick-and-thin rule (like the
+                         four words of the fine controls, a size larger). -->
+                    <ui:VisualElement class="tabs adjust-pages">
+                        <ui:Button name="btn-adjust-options" text="#adjust.options" class="tab adjust-pages__tab"><ui:VisualElement class="tab__rule" picking-mode="Ignore"><ui:VisualElement class="rule__thick" /><ui:VisualElement class="rule__thin" /></ui:VisualElement></ui:Button>
+                        <ui:Button name="btn-adjust-fine" text="#adjust.fine" class="tab adjust-pages__tab"><ui:VisualElement class="tab__rule" picking-mode="Ignore"><ui:VisualElement class="rule__thick" /><ui:VisualElement class="rule__thin" /></ui:VisualElement></ui:Button>
                     </ui:VisualElement>
-                    <ui:VisualElement class="readout__item readout__item--wide">
-                        <ui:Label name="readout-front" text="-" class="readout__value" />
-                        <ui:Label name="readout-front-label" text="#adjust.front" class="readout__label" />
-                    </ui:VisualElement>
-                    <ui:VisualElement class="readout__item">
-                        <ui:Label name="readout-height" text="0.00 m" class="readout__value" />
-                        <ui:Label text="#adjust.height" class="readout__label" />
-                    </ui:VisualElement>
-                </ui:VisualElement>
 
-                <ui:VisualElement class="tabs">
-                    <ui:Button name="tab-move" text="#adjust.tab.move" class="tab" />
-                    <ui:Button name="tab-rotate" text="#adjust.tab.turn" class="tab" />
-                    <ui:Button name="tab-size" text="#adjust.tab.size" class="tab" />
-                    <ui:Button name="tab-height" text="#adjust.tab.height" class="tab" />
-                </ui:VisualElement>
-
-                <!-- Move: one step per tap (hold to repeat), relative to where the camera looks. -->
-                <ui:VisualElement name="tool-move" class="tool">
-                    <ui:RepeatButton name="btn-nudge-left" text="&#x2190;" class="btn btn--tool btn--symbol" />
-                    <ui:RepeatButton name="btn-nudge-away" text="&#x2191;" class="btn btn--tool btn--symbol" />
-                    <ui:RepeatButton name="btn-nudge-closer" text="&#x2193;" class="btn btn--tool btn--symbol" />
-                    <ui:RepeatButton name="btn-nudge-right" text="&#x2192;" class="btn btn--tool btn--symbol" />
-                </ui:VisualElement>
-
-                <!-- Turn: +/-10 degrees per tap, +/-1 degree per tap (hold to repeat); face south needs a good heading. -->
-                <ui:VisualElement name="tool-rotate" class="tool tool--column is-hidden">
-                    <ui:VisualElement class="tool__row">
-                        <ui:Button name="btn-rotate-left-10" text="&#x21BA; 10&#xB0;" class="btn btn--tool" />
-                        <ui:RepeatButton name="btn-rotate-left-1" text="&#x21BA; 1&#xB0;" class="btn btn--tool" />
-                        <ui:RepeatButton name="btn-rotate-right-1" text="&#x21BB; 1&#xB0;" class="btn btn--tool" />
-                        <ui:Button name="btn-rotate-right-10" text="&#x21BB; 10&#xB0;" class="btn btn--tool" />
-                    </ui:VisualElement>
-                    <ui:VisualElement class="tool__row">
-                        <ui:Button name="btn-face-south" text="#adjust.faceSouth" class="btn btn--tool" />
+                    <ui:VisualElement name="adjust-main" class="adjust-page">
+                    <!-- What gestures can't set, each on or off: its name, a switch under it (the settings' switch). The
+                         base (the bust's pedestal) is on while it shows. -->
+                    <ui:VisualElement class="adjust-options">
+                        <ui:VisualElement class="adjust-option">
+                            <ui:Label name="adjust-base-name" text="#adjust.base" class="adjust-option__name" />
+                            <ui:Button name="btn-base-switch" class="switch"><ui:VisualElement class="switch__track" picking-mode="Ignore"><ui:VisualElement class="switch__knob" picking-mode="Ignore" /></ui:VisualElement></ui:Button>
+                        </ui:VisualElement>
+                        <ui:VisualElement class="adjust-option">
+                            <ui:Label text="#adjust.seeThrough" class="adjust-option__name" />
+                            <ui:Button name="btn-see-through-switch" class="switch"><ui:VisualElement class="switch__track" picking-mode="Ignore"><ui:VisualElement class="switch__knob" picking-mode="Ignore" /></ui:VisualElement></ui:Button>
+                        </ui:VisualElement>
                     </ui:VisualElement>
                 </ui:VisualElement>
 
-                <!-- Size: logarithmic slider + presets; the base (platform) can be hidden. -->
-                <ui:VisualElement name="tool-size" class="tool tool--column is-hidden">
-                    <ui:Slider name="scale-slider" low-value="-0.6" high-value="0.7" class="scale-slider" />
-                    <ui:VisualElement class="tool__row">
-                        <ui:Button name="btn-default-size" text="#adjust.defaultSize" class="btn btn--tool" />
-                        <ui:Button name="btn-max-size" text="#adjust.maxSize" class="btn btn--tool" />
-                        <ui:Button name="btn-platform" text="#adjust.hideBase" class="btn btn--tool" />
+                    <!-- Fine controls: the caption (what is known about size, front and height), the tabs, their tools. -->
+                    <ui:VisualElement name="adjust-fine" class="adjust-page is-hidden">
+                        <ui:Label name="adjust-caption" text="" class="adjust-caption" />
+                        <!-- Four words like a contents page's entries; the current one is underlined with the thick-and-thin rule. -->
+                        <ui:VisualElement class="tabs">
+                            <ui:Button name="tab-move" text="#adjust.tab.move" class="tab"><ui:VisualElement class="tab__rule" picking-mode="Ignore"><ui:VisualElement class="rule__thick" /><ui:VisualElement class="rule__thin" /></ui:VisualElement></ui:Button>
+                            <ui:Button name="tab-rotate" text="#adjust.tab.turn" class="tab"><ui:VisualElement class="tab__rule" picking-mode="Ignore"><ui:VisualElement class="rule__thick" /><ui:VisualElement class="rule__thin" /></ui:VisualElement></ui:Button>
+                            <ui:Button name="tab-size" text="#adjust.tab.size" class="tab"><ui:VisualElement class="tab__rule" picking-mode="Ignore"><ui:VisualElement class="rule__thick" /><ui:VisualElement class="rule__thin" /></ui:VisualElement></ui:Button>
+                            <ui:Button name="tab-height" text="#adjust.tab.height" class="tab"><ui:VisualElement class="tab__rule" picking-mode="Ignore"><ui:VisualElement class="rule__thick" /><ui:VisualElement class="rule__thin" /></ui:VisualElement></ui:Button>
+                        </ui:VisualElement>
+
+                        <!-- Move: four arrow buttons (hold to repeat) move the model one step as seen from the camera: away,
+                             closer, left, right; the dial between them shows where its front faces. -->
+                        <ui:VisualElement name="tool-move" class="instrument instrument--move">
+                            <ui:VisualElement class="instrument__pad">
+                                <AdjustInstrument name="instrument-rose" instrument="Rose" class="instrument__dial" />
+                                <ui:RepeatButton name="btn-nudge-away" class="icon-button instrument__square instrument__arrow instrument__arrow--away"><IconGlyph icon="Up" class="icon" /></ui:RepeatButton>
+                                <ui:RepeatButton name="btn-nudge-closer" class="icon-button instrument__square instrument__arrow instrument__arrow--closer"><IconGlyph icon="Down" class="icon" /></ui:RepeatButton>
+                                <ui:RepeatButton name="btn-nudge-left" class="icon-button instrument__square instrument__arrow instrument__arrow--left"><IconGlyph icon="Left" class="icon" /></ui:RepeatButton>
+                                <ui:RepeatButton name="btn-nudge-right" class="icon-button instrument__square instrument__arrow instrument__arrow--right"><IconGlyph icon="Right" class="icon" /></ui:RepeatButton>
+                            </ui:VisualElement>
+                        </ui:VisualElement>
+
+                        <!-- Turn: a compass ring (north up) with the front's arrow turned to its heading; the curved arrows
+                             turn it 1 degree per step (hold to repeat); "Face south" (or, without a heading, a line on where
+                             north is found) under the ring. -->
+                        <ui:VisualElement name="tool-rotate" class="instrument instrument--column instrument--turn is-hidden">
+                            <ui:VisualElement class="instrument__ring-row">
+                                <ui:RepeatButton name="btn-rotate-left-1" class="icon-button instrument__square"><IconGlyph icon="TurnLeft" class="icon" /></ui:RepeatButton>
+                                <ui:VisualElement class="instrument__ring">
+                                    <AdjustInstrument name="instrument-ring" instrument="Ring" class="instrument__drawing" />
+                                    <ui:Label name="ring-n" text="#compassShort.0" class="instrument__letter instrument__letter--n" />
+                                    <ui:Label name="ring-e" text="#compassShort.2" class="instrument__letter instrument__letter--e" />
+                                    <ui:Label name="ring-w" text="#compassShort.6" class="instrument__letter instrument__letter--w" />
+                                </ui:VisualElement>
+                                <ui:RepeatButton name="btn-rotate-right-1" class="icon-button instrument__square"><IconGlyph icon="TurnRight" class="icon" /></ui:RepeatButton>
+                            </ui:VisualElement>
+                            <ui:VisualElement class="instrument__under">
+                                <ui:Button name="btn-face-south" text="#adjust.faceSouth" class="btn btn--quiet instrument__south" />
+                                <ui:Label name="ring-note" text="#adjust.noCompass" class="instrument__note instrument__note--ring" />
+                            </ui:VisualElement>
+                        </ui:VisualElement>
+
+                        <!-- Size: a scale bar of the sizes (logarithmic); minus and plus at its ends (hold to repeat), a press
+                             or drag along it; the usual and the largest size as marks to tap under it. -->
+                        <ui:VisualElement name="tool-size" class="instrument instrument--column is-hidden">
+                            <ui:VisualElement class="instrument__bar-row">
+                                <ui:RepeatButton name="btn-size-down" class="icon-button instrument__square instrument__end"><IconGlyph icon="Minus" class="icon" /></ui:RepeatButton>
+                                <AdjustInstrument name="instrument-bar" instrument="Bar" class="instrument__bar" />
+                                <ui:RepeatButton name="btn-size-up" class="icon-button instrument__square instrument__end"><IconGlyph icon="Plus" class="icon" /></ui:RepeatButton>
+                            </ui:VisualElement>
+                            <ui:VisualElement class="instrument__marks">
+                                <ui:Label name="mark-min" text="" class="instrument__mark-label" />
+                                <ui:Button name="btn-default-size" text="" class="instrument__mark" />
+                                <ui:Button name="btn-max-size" text="" class="instrument__mark" />
+                            </ui:VisualElement>
+                        </ui:VisualElement>
+
+                        <!-- Height: an upright ruler beside a section of the model's foot, up and down one step (hold to
+                             repeat); under them what rests on the ground, so every height action is in one place: the
+                             academy's options (Street, Base; neither is marked after a height set by hand), or the
+                             bust's way back to the ground. -->
+                        <ui:VisualElement name="tool-height" class="instrument instrument--column instrument--height is-hidden">
+                            <ui:VisualElement class="instrument__height-row">
+                                <ui:VisualElement class="instrument__section">
+                                    <AdjustInstrument name="instrument-ruler" instrument="Ruler" class="instrument__drawing" />
+                                    <ui:Label name="ruler-ground" text="#adjust.groundLine" class="instrument__note instrument__note--line" />
+                                    <ui:Label name="ruler-street" text="#adjust.streetLine" class="instrument__note instrument__note--line" />
+                                </ui:VisualElement>
+                                <ui:VisualElement class="instrument__column">
+                                    <ui:RepeatButton name="btn-raise" class="icon-button instrument__square instrument__step"><IconGlyph icon="Up" class="icon" /></ui:RepeatButton>
+                                    <ui:RepeatButton name="btn-lower" class="icon-button instrument__square instrument__step"><IconGlyph icon="Down" class="icon" /></ui:RepeatButton>
+                                </ui:VisualElement>
+                            </ui:VisualElement>
+                            <!-- The lowest visible part on the ground: the base (the pedestal), or with it hidden the street level (the bust). -->
+                            <ui:Button name="btn-on-ground" text="#adjust.onGround" class="btn btn--quiet instrument__ground" />
+                        </ui:VisualElement>
                     </ui:VisualElement>
                 </ui:VisualElement>
 
-                <!-- Height: one step per tap (hold to repeat) + two reference heights. -->
-                <ui:VisualElement name="tool-height" class="tool is-hidden">
-                    <ui:RepeatButton name="btn-lower" text="&#x2193;" class="btn btn--tool btn--symbol" />
-                    <ui:RepeatButton name="btn-raise" text="&#x2191;" class="btn btn--tool btn--symbol" />
-                    <ui:Button name="btn-street-level" text="#adjust.street" class="btn btn--tool" />
-                    <ui:Button name="btn-base-on-ground" text="#adjust.base" class="btn btn--tool" />
-                </ui:VisualElement>
-
-                <ui:VisualElement class="actions-row">
-                    <ui:Button name="btn-place-again" text="#adjust.placeAgain" class="btn" />
+                <ui:VisualElement class="slip-actions adjust-actions">
+                    <ui:Button name="btn-place-again" text="#adjust.placeAgain" class="btn btn--quiet adjust-actions__second" />
                     <!-- Instead of "Place again" when adjusting after Edit: undo the edit, back to Explore. -->
-                    <ui:Button name="btn-cancel-edit" text="#common.cancel" class="btn is-hidden" />
-                    <!-- Display option: the building looks semi-transparent while adjusting (inked when on). -->
-                    <ui:Button name="btn-see-through" text="#adjust.seeThrough" class="btn" />
-                    <ui:Button name="btn-done" text="#adjust.done" class="btn btn--primary" />
+                    <ui:Button name="btn-cancel-edit" text="#common.cancel" class="btn btn--quiet adjust-actions__second is-hidden" />
+                    <ui:Button name="btn-done" text="#adjust.done" class="btn btn--primary adjust-actions__main" />
+                    <ui:Button name="btn-adjust-help" class="icon-button"><IconGlyph icon="Help" class="icon" /></ui:Button>
                 </ui:VisualElement>
             </ui:VisualElement>
         </ui:VisualElement>
@@ -259,12 +309,12 @@
                 </ui:VisualElement>
                 <ui:Label name="explore-hint" text="" class="hint" picking-mode="Ignore" />
                 <!-- The quest's next step when there is no item to collect (e.g. "Open the map"), or Collect. -->
-                <ui:Button name="btn-explore-action" text="" class="btn btn--primary is-hidden" />
-                <ui:Button name="btn-collect-piece" text="#common.collect" class="btn btn--primary" />
-                <!-- Edit stays on the slip; the rest (progress, display, settings, leaving) is in the menu. -->
-                <ui:VisualElement class="quiet-row">
-                    <ui:Button name="btn-edit" text="#explore.edit" class="btn btn--quiet" />
-                    <ui:Button name="btn-explore-menu" text="#menu.open" class="btn btn--quiet" />
+                <!-- Edit (the pencil) stays on the slip; the rest (progress, display, leaving) is in the menu. -->
+                <ui:VisualElement class="slip-actions">
+                    <ui:Button name="btn-explore-action" text="" class="btn btn--primary is-hidden" />
+                    <ui:Button name="btn-collect-piece" text="#common.collect" class="btn btn--primary" />
+                    <ui:Button name="btn-edit" class="icon-button"><IconGlyph icon="Edit" class="icon" /></ui:Button>
+                    <ui:Button name="btn-explore-menu" class="icon-button"><IconGlyph icon="Menu" class="icon" /></ui:Button>
                 </ui:VisualElement>
             </ui:VisualElement>
         </ui:VisualElement>
@@ -280,7 +330,7 @@
                 </ui:ScrollView>
                 <ui:VisualElement name="ask-voice-row" class="ask__voice is-hidden">
                     <ui:Label name="ask-voice-note" text="" class="ask__voice-note" />
-                    <ui:Button name="btn-ask-voice" text="#voice.turnOff" class="btn btn--quiet ask__voice-button" />
+                    <ui:Button name="btn-ask-voice" class="icon-button"><IconGlyph name="ask-voice-icon" icon="VoiceOn" class="icon" /></ui:Button>
                 </ui:VisualElement>
                 <ui:Label name="ask-hint" text="" class="hint" picking-mode="Ignore" />
                 <ui:VisualElement name="ask-input-row" class="ask__input is-hidden">
@@ -293,15 +343,15 @@
                 <ui:VisualElement name="ask-main">
                     <!-- Example questions the museum's texts answer (and, after "no information", one he can tell). -->
                     <ui:VisualElement name="ask-chips" class="ask__chips">
-                        <ui:Button name="btn-ask-chip-0" text="" class="btn btn--quiet ask__chip" />
-                        <ui:Button name="btn-ask-chip-1" text="" class="btn btn--quiet ask__chip" />
-                        <ui:Button name="btn-ask-chip-2" text="" class="btn btn--quiet ask__chip" />
+                        <ui:Button name="btn-ask-chip-0" text="" class="ask__chip" />
+                        <ui:Button name="btn-ask-chip-1" text="" class="ask__chip" />
+                        <ui:Button name="btn-ask-chip-2" text="" class="ask__chip" />
                     </ui:VisualElement>
-                    <ui:Button name="btn-ask-hold" text="#ask.hold" class="btn btn--primary" />
-                    <ui:VisualElement class="quiet-row">
-                        <ui:Button name="btn-ask-type" text="#ask.type" class="btn btn--quiet" />
-                        <ui:Button name="btn-ask-edit" text="#explore.edit" class="btn btn--quiet" />
-                        <ui:Button name="btn-ask-menu" text="#menu.open" class="btn btn--quiet" />
+                    <ui:VisualElement class="slip-actions">
+                        <ui:Button name="btn-ask-hold" class="btn btn--primary btn--icon-text"><IconGlyph icon="Microphone" class="btn__icon" /><ui:Label text="#ask.hold" class="btn__label" /></ui:Button>
+                        <ui:Button name="btn-ask-type" class="icon-button"><IconGlyph icon="Keyboard" class="icon" /></ui:Button>
+                        <ui:Button name="btn-ask-edit" class="icon-button"><IconGlyph icon="Edit" class="icon" /></ui:Button>
+                        <ui:Button name="btn-ask-menu" class="icon-button"><IconGlyph icon="Menu" class="icon" /></ui:Button>
                     </ui:VisualElement>
                 </ui:VisualElement>
             </ui:VisualElement>
@@ -311,12 +361,12 @@
         <ui:VisualElement name="screen-city-ar" class="screen screen--bottom is-hidden" picking-mode="Ignore">
             <ui:VisualElement class="slip">
                 <ui:Label name="city-ar-hint" text="" class="hint" picking-mode="Ignore" />
-                <ui:Button name="btn-city-ar-retry" text="#cityar.retry" class="btn btn--primary is-hidden" />
                 <!-- The quest's next step when there is no item to collect (e.g. "Start walking"). -->
-                <ui:Button name="btn-city-ar-action" text="" class="btn btn--primary is-hidden" />
-                <ui:Button name="btn-city-collect" text="#common.collect" class="btn btn--primary" />
-                <ui:VisualElement class="quiet-row">
-                    <ui:Button name="btn-city-menu" text="#menu.open" class="btn btn--quiet" />
+                <ui:VisualElement class="slip-actions">
+                    <ui:Button name="btn-city-ar-retry" text="#cityar.retry" class="btn btn--primary is-hidden" />
+                    <ui:Button name="btn-city-ar-action" text="" class="btn btn--primary is-hidden" />
+                    <ui:Button name="btn-city-collect" text="#common.collect" class="btn btn--primary" />
+                    <ui:Button name="btn-city-menu" class="icon-button"><IconGlyph icon="Menu" class="icon" /></ui:Button>
                 </ui:VisualElement>
             </ui:VisualElement>
         </ui:VisualElement>
@@ -327,8 +377,9 @@
         <ui:Label name="finale-year" text="1845" class="finale-year is-hidden" picking-mode="Ignore" />
 
         <!-- Play menu: rises from the slip's "Menu", like the story cards (which come over it). Headed by the mode's
-             name; then ruled rows: Progress, the display switches (all options shown, the current one inked in),
-             Settings, Leave this mode; one main button back. Rows that don't apply where it is opened are hidden. -->
+             name; then Progress, the display switches (all options shown, the current one inked in, each with a line
+             on what it does), as row buttons with an edge (Settings is the gear); Leave this mode set apart; a cross closes it.
+             Rows that don't apply where it is opened are hidden. -->
         <ui:VisualElement name="play-menu" class="screen sheet-layer is-hidden">
             <ui:VisualElement name="menu-sheet" class="sheet">
                 <ui:VisualElement class="rule"><ui:VisualElement class="rule__thick" /><ui:VisualElement class="rule__thin" /></ui:VisualElement>
@@ -337,31 +388,30 @@
                         <ui:Label name="menu-title" text="" class="sheet__title" />
                         <ui:Label text="#site.academy.name" class="sheet__byline" />
                     </ui:VisualElement>
+                    <!-- Back to the camera (or the guide): a cross at the head's right. -->
+                    <ui:Button name="btn-menu-back" class="icon-button icon-button--head"><IconGlyph icon="Close" class="icon" /></ui:Button>
                 </ui:VisualElement>
                 <ui:ScrollView class="sheet__scroll menu__list" mode="Vertical">
-                    <ui:Button name="btn-menu-progress" text="#common.progress" class="menu__item" />
+                    <ui:Button name="btn-menu-progress" text="#common.progress" class="row-button row-button--opens"><ui:VisualElement class="chevron" picking-mode="Ignore" /></ui:Button>
                     <!-- Real things (Anywhere) or buildings (In Iasi) in front of the academy hide it. -->
                     <ui:VisualElement name="menu-occlusion" class="menu__switch">
-                        <ui:Label name="menu-occlusion-name" text="" class="menu__name" />
-                        <ui:Label name="menu-occlusion-note" text="#menu.unavailable" class="menu__note is-hidden" />
-                        <ui:VisualElement class="options">
-                            <ui:Button name="btn-menu-occlusion-off" text="#menu.off" class="options__option options__option--first" />
-                            <ui:Button name="btn-menu-occlusion-on" text="#menu.on" class="options__option options__option--last" />
+                        <ui:VisualElement class="setting__head menu__head">
+                            <ui:Label name="menu-occlusion-name" text="" class="menu__name" />
+                            <ui:Button name="btn-menu-occlusion-switch" class="switch"><ui:VisualElement class="switch__track" picking-mode="Ignore"><ui:VisualElement class="switch__knob" picking-mode="Ignore" /></ui:VisualElement></ui:Button>
                         </ui:VisualElement>
+                        <ui:Label name="menu-occlusion-note" text="" class="menu__note" />
                     </ui:VisualElement>
                     <!-- In Iasi, at the academy: pavement and sky around it (Backdrop). -->
                     <ui:VisualElement name="menu-backdrop" class="menu__switch">
-                        <ui:Label text="#menu.backdrop" class="menu__name" />
-                        <ui:Label text="#menu.backdropText" class="menu__note" />
-                        <ui:VisualElement class="options">
-                            <ui:Button name="btn-menu-backdrop-off" text="#menu.off" class="options__option options__option--first" />
-                            <ui:Button name="btn-menu-backdrop-on" text="#menu.on" class="options__option options__option--last" />
+                        <ui:VisualElement class="setting__head menu__head">
+                            <ui:Label text="#menu.backdrop" class="menu__name" />
+                            <ui:Button name="btn-menu-backdrop-switch" class="switch"><ui:VisualElement class="switch__track" picking-mode="Ignore"><ui:VisualElement class="switch__knob" picking-mode="Ignore" /></ui:VisualElement></ui:Button>
                         </ui:VisualElement>
+                        <ui:Label text="#menu.backdropText" class="menu__note" />
                     </ui:VisualElement>
-                    <ui:Button name="btn-menu-settings" text="#settings.title" class="menu__item" />
-                    <ui:Button name="btn-menu-leave" text="#menu.leave" class="menu__item" />
                 </ui:ScrollView>
-                <ui:Button name="btn-menu-back" text="" class="btn btn--primary" />
+                <!-- Set apart from the list, above the way back: leaving asks first. -->
+                <ui:Button name="btn-menu-leave" text="#menu.leave" class="row-button menu__leave" />
             </ui:VisualElement>
         </ui:VisualElement>
 
@@ -379,11 +429,12 @@
                 </ui:VisualElement>
                 <ui:ScrollView name="sheet-scroll" class="sheet__scroll" mode="Vertical">
                     <ui:Label name="sheet-body" text="" class="sheet__body" />
+                    <ui:Label name="sheet-aside" text="" class="sheet__aside is-hidden" />
                 </ui:ScrollView>
                 <!-- "1 of 2": its own line, so the two buttons below keep the whole width. -->
                 <ui:Label name="sheet-page" text="" class="sheet__page" />
                 <ui:VisualElement class="sheet__actions">
-                    <ui:Button name="btn-sheet-voice" text="" class="btn btn--quiet btn--voice" />
+                    <ui:Button name="btn-sheet-voice" class="icon-button icon-button--voice"><IconGlyph icon="VoiceOn" class="icon" /></ui:Button>
                     <ui:Button name="btn-sheet-primary" text="#common.continue" class="btn btn--primary sheet__primary" />
                 </ui:VisualElement>
             </ui:VisualElement>
@@ -403,7 +454,7 @@
                 <ui:Label name="quiz-feedback" text="" class="quiz__feedback" />
                 <ui:Label name="quiz-counter" text="" class="sheet__page" />
                 <ui:VisualElement class="sheet__actions">
-                    <ui:Button name="btn-quiz-voice" text="" class="btn btn--quiet btn--voice" />
+                    <ui:Button name="btn-quiz-voice" class="icon-button icon-button--voice"><IconGlyph icon="VoiceOn" class="icon" /></ui:Button>
                     <ui:Button name="btn-quiz-next" text="" class="btn btn--primary sheet__primary" />
                 </ui:VisualElement>
             </ui:VisualElement>
@@ -415,9 +466,16 @@
             <ui:VisualElement class="map__head">
                 <ui:Label name="map-title" text="" class="map__title" />
                 <ui:Label name="map-riddle" text="" class="map__riddle" />
+                <!-- A written clue, after the first wrong try. -->
+                <ui:Label name="map-clue" text="" class="map__clue is-hidden" />
             </ui:VisualElement>
             <ui:VisualElement class="map__frame">
                 <QuestMapView name="map-view" class="map__view" />
+                <!-- Zoom, for one hand: plus over minus in the plan's free corner (hold to repeat). -->
+                <ui:VisualElement class="map__zoom" picking-mode="Ignore">
+                    <ui:RepeatButton name="btn-map-zoom-in" class="icon-button icon-button--map"><IconGlyph icon="Plus" class="icon" /></ui:RepeatButton>
+                    <ui:RepeatButton name="btn-map-zoom-out" class="icon-button icon-button--map"><IconGlyph icon="Minus" class="icon" /></ui:RepeatButton>
+                </ui:VisualElement>
             </ui:VisualElement>
             <ui:Label text="#map.credit" class="map__credit" />
             <ui:VisualElement class="map__foot">
@@ -425,9 +483,10 @@
                     <ui:Label name="map-status" text="" class="map__status" />
                     <ui:Label name="map-points" text="" class="map__points" />
                 </ui:VisualElement>
-                <ui:Button name="btn-map-check" text="" class="btn btn--primary" />
-                <ui:VisualElement class="quiet-row">
-                    <ui:Button name="btn-map-back" text="#common.back" class="btn btn--quiet" />
+                <ui:VisualElement class="slip-actions">
+                    <ui:Button name="btn-map-back" class="icon-button icon-button--lead"><IconGlyph icon="Back" class="icon" /></ui:Button>
+                    <ui:Button name="btn-map-check" text="" class="btn btn--primary" />
+                    <ui:Button name="btn-map-help" class="icon-button"><IconGlyph icon="Help" class="icon" /></ui:Button>
                 </ui:VisualElement>
             </ui:VisualElement>
         </ui:VisualElement>
@@ -435,6 +494,9 @@
         <!-- Progress: a register page. The arch, the five seals, the score (Anywhere), and one ruled row per
              stop in route order. -->
         <ui:VisualElement name="quest-progress" class="screen progress is-hidden">
+            <!-- Back where it was opened from: the back arrow at the top left, as on the settings page (the gear is at
+                 the top right). -->
+            <ui:Button name="btn-progress-back" class="icon-button icon-button--corner"><IconGlyph icon="Back" class="icon" /></ui:Button>
             <ui:VisualElement class="progress__head">
                 <ArchEmblem name="progress-arch" class="arch arch--large" />
                 <ui:VisualElement class="progress__headings">
@@ -445,22 +507,35 @@
                 </ui:VisualElement>
             </ui:VisualElement>
             <SealRow name="progress-seal-row" class="seal-row" />
-            <ui:ScrollView class="progress__list" mode="Vertical">
+            <ui:ScrollView name="progress-list" class="progress__list" mode="Vertical" vertical-scroller-visibility="Hidden" horizontal-scroller-visibility="Hidden">
                 <ui:VisualElement name="progress-stop-0" class="stop"><ui:Label name="progress-stop-label-0" class="stop__number" /><ui:VisualElement class="stop__body"><ui:Label name="progress-stop-place-0" class="stop__place" /><ui:Label name="progress-stop-status-0" class="stop__status" /></ui:VisualElement><ui:Button name="btn-progress-reread-0" text="#progress.reread" class="btn btn--quiet stop__reread" /></ui:VisualElement>
                 <ui:VisualElement name="progress-stop-1" class="stop"><ui:Label name="progress-stop-label-1" class="stop__number" /><ui:VisualElement class="stop__body"><ui:Label name="progress-stop-place-1" class="stop__place" /><ui:Label name="progress-stop-status-1" class="stop__status" /></ui:VisualElement><ui:Button name="btn-progress-reread-1" text="#progress.reread" class="btn btn--quiet stop__reread" /></ui:VisualElement>
                 <ui:VisualElement name="progress-stop-2" class="stop"><ui:Label name="progress-stop-label-2" class="stop__number" /><ui:VisualElement class="stop__body"><ui:Label name="progress-stop-place-2" class="stop__place" /><ui:Label name="progress-stop-status-2" class="stop__status" /></ui:VisualElement><ui:Button name="btn-progress-reread-2" text="#progress.reread" class="btn btn--quiet stop__reread" /></ui:VisualElement>
                 <ui:VisualElement name="progress-stop-3" class="stop stop--last"><ui:Label name="progress-stop-label-3" class="stop__number" /><ui:VisualElement class="stop__body"><ui:Label name="progress-stop-place-3" class="stop__place" /><ui:Label name="progress-stop-status-3" class="stop__status" /></ui:VisualElement><ui:Button name="btn-progress-reread-3" text="#progress.reread" class="btn btn--quiet stop__reread" /></ui:VisualElement>
+                <!-- A footnote under the closing rule: how points and seals are earned (QuestFlow.OpenProgress). -->
+                <ui:Label name="progress-note" class="progress__note" />
             </ui:ScrollView>
-            <ui:Button name="btn-progress-back" text="#common.back" class="btn btn--primary" />
             <ui:VisualElement class="quiet-row">
                 <ui:Button name="btn-progress-start-over" text="#progress.startOver" class="btn btn--quiet" />
             </ui:VisualElement>
         </ui:VisualElement>
 
+        <!-- The gear: opens the settings page, at the top right of every screen but the language page. Above the
+             screens, sheets, map and register; under the settings page and the cards (they cover it). -->
+        <ui:Button name="btn-gear" class="gear-button"><GearGlyph class="gear" /></ui:Button>
+
         <!-- Settings: a full paper page over the current screen (opened by the gear on the places and modes pages).
-             Each setting is an entry of the page: its name, what it is about, then all its options side by side,
-             the current one inked in. -->
-        <ui:VisualElement name="settings" class="screen titlepage settings is-hidden">
+             Each setting is an entry of the page: its name, what it is about; the language as a list (a row per
+             language, the one in use marked), the on / off settings as a switch beside their name. -->
+        <ui:VisualElement name="settings" class="screen titlepage settings identity-page is-hidden">
+            <!-- The university's identity band (an ultramarine block over a silver band with its logo). -->
+            <ui:VisualElement class="identity">
+                <ui:VisualElement class="identity__block" />
+                <ui:VisualElement class="identity__band">
+                    <ui:Image class="identity__logo" />
+                    <ui:Label text="#sites.subtitle" class="identity__name is-hidden" />
+                </ui:VisualElement>
+            </ui:VisualElement>
             <ui:VisualElement class="titlepage__head">
                 <ui:Label text="#settings.title" class="titlepage__title" />
                 <ui:VisualElement class="rule rule--centred"><ui:VisualElement class="rule__thick" /><ui:VisualElement class="rule__thin" /></ui:VisualElement>
@@ -470,33 +545,106 @@
                 <ui:VisualElement class="setting">
                     <ui:Label text="#language.label" class="entry__name setting__name" />
                     <ui:Label text="#settings.languageText" class="entry__text" />
-                    <ui:VisualElement class="options setting__options">
-                        <ui:Button name="btn-language-en" text="#language.english" class="options__option options__option--first" />
-                        <ui:Button name="btn-language-ro" text="#language.romanian" class="options__option options__option--last" />
-                    </ui:VisualElement>
+                    <ui:VisualElement name="language-list-settings" class="language-list setting__options" />
                 </ui:VisualElement>
                 <!-- The voice: one switch for the whole app (the story, the guide, Sturdza's answers). -->
                 <ui:VisualElement class="setting">
-                    <ui:Label text="#settings.voice" class="entry__name setting__name" />
-                    <ui:Label text="#settings.voiceText" class="entry__text" />
-                    <ui:VisualElement class="options setting__options">
-                        <ui:Button name="btn-voice-on" text="#menu.on" class="options__option options__option--first" />
-                        <ui:Button name="btn-voice-off" text="#menu.off" class="options__option options__option--last" />
+                    <ui:VisualElement class="setting__head">
+                        <ui:Label text="#settings.voice" class="entry__name setting__name" />
+                        <ui:Button name="btn-voice-switch" class="switch"><ui:VisualElement class="switch__track" picking-mode="Ignore"><ui:VisualElement class="switch__knob" picking-mode="Ignore" /></ui:VisualElement></ui:Button>
                     </ui:VisualElement>
+                    <ui:Label text="#settings.voiceText" class="entry__text" />
                 </ui:VisualElement>
                 <!-- Usage data: send or don't (asked once on the card below; changed here at any time). -->
                 <ui:VisualElement class="setting">
-                    <ui:Label text="#analytics.label" class="entry__name setting__name" />
-                    <ui:Label text="#settings.analyticsText" class="entry__text" />
-                    <ui:VisualElement class="options setting__options">
-                        <ui:Button name="btn-analytics-on" text="#analytics.on" class="options__option options__option--first" />
-                        <ui:Button name="btn-analytics-off" text="#analytics.off" class="options__option options__option--last" />
+                    <ui:VisualElement class="setting__head">
+                        <ui:Label text="#analytics.label" class="entry__name setting__name" />
+                        <ui:Button name="btn-analytics-switch" class="switch"><ui:VisualElement class="switch__track" picking-mode="Ignore"><ui:VisualElement class="switch__knob" picking-mode="Ignore" /></ui:VisualElement></ui:Button>
                     </ui:VisualElement>
+                    <ui:Label text="#settings.analyticsText" class="entry__text" />
+                </ui:VisualElement>
+                <!-- About the app: a page of its own (a row button that opens a page carries a chevron). -->
+                <ui:VisualElement class="setting setting--row">
+                    <ui:Button name="btn-about" text="#about.title" class="row-button row-button--opens setting__row"><ui:VisualElement class="chevron" picking-mode="Ignore" /></ui:Button>
                 </ui:VisualElement>
             </ui:VisualElement>
-            <ui:VisualElement class="quiet-row titlepage__foot">
-                <ui:Button name="btn-settings-back" text="#common.back" class="btn btn--quiet" />
+            <!-- Back: an arrow at the top left, where the gear was (the gear opened this page). -->
+            <ui:Button name="btn-settings-back" class="icon-button icon-button--corner"><IconGlyph icon="Back" class="icon" /></ui:Button>
+        </ui:VisualElement>
+
+        <!-- About the app: a full paper page over the settings page, set like a book's last page (its colophon). The
+             university's identity band, the title with the app's name and version, then the project, how AI is
+             used, your data, the sources and licences, and the colophon. It scrolls under the band. -->
+        <ui:VisualElement name="about" class="screen titlepage settings about identity-page is-hidden">
+            <ui:VisualElement class="identity">
+                <ui:VisualElement class="identity__block" />
+                <ui:VisualElement class="identity__band">
+                    <ui:Image class="identity__logo" />
+                    <ui:Label text="#sites.subtitle" class="identity__name is-hidden" />
+                </ui:VisualElement>
             </ui:VisualElement>
+            <ui:ScrollView name="about-scroll" class="about__scroll" mode="Vertical" vertical-scroller-visibility="Hidden" horizontal-scroller-visibility="Hidden">
+                <ui:VisualElement class="titlepage__head about__head">
+                    <ui:Label text="#about.title" class="titlepage__title" />
+                    <ui:VisualElement class="rule rule--centred"><ui:VisualElement class="rule__thick" /><ui:VisualElement class="rule__thin" /></ui:VisualElement>
+                    <ui:Label text="#app.title" class="titlepage__subtitle" />
+                    <ui:Label name="about-version" class="about__version" />
+                </ui:VisualElement>
+                <ui:VisualElement class="about__entries">
+                    <!-- The project: the university's, the museum's materials (its logo as a plate, its own file). -->
+                    <ui:VisualElement class="setting">
+                        <ui:Label text="#about.project" class="entry__name setting__name" />
+                        <ui:Label text="#about.projectText" class="entry__text about__text" />
+                        <ui:VisualElement name="about-museum-plate" class="about__plate">
+                            <ui:Image name="about-museum-logo" class="about__logo" />
+                        </ui:VisualElement>
+                        <ui:Label text="#about.museumText" class="entry__text about__text" />
+                    </ui:VisualElement>
+                    <!-- How AI is used, and the full account online (opens the browser). -->
+                    <ui:VisualElement class="setting">
+                        <ui:Label text="#about.ai" class="entry__name setting__name" />
+                        <ui:Label text="#about.aiText" class="entry__text about__text" />
+                        <ui:Button name="btn-about-ai" class="row-button row-button--opens about__link"><ui:Label text="#about.aiLink" class="row-button__label" picking-mode="Ignore" /><ui:VisualElement class="chevron" picking-mode="Ignore" /></ui:Button>
+                    </ui:VisualElement>
+                    <!-- Your data: the same words as the usage-data setting, plus Ask Sturdza's questions. -->
+                    <ui:VisualElement class="setting">
+                        <ui:Label text="#about.data" class="entry__name setting__name" />
+                        <ui:Label text="#about.dataText" class="entry__text about__text" />
+                    </ui:VisualElement>
+                    <!-- Augmented reality: Google's required ARCore disclosure, its two links as rows, and the
+                         Geospatial API's sensor-data note with its Learn more page. -->
+                    <ui:VisualElement class="setting">
+                        <ui:Label text="#about.ar" class="entry__name setting__name" />
+                        <ui:Label text="#about.arText" class="entry__text about__text" />
+                        <ui:Button name="btn-about-arcore" class="row-button row-button--opens about__link"><ui:Label text="#about.arServices" class="row-button__label" picking-mode="Ignore" /><ui:VisualElement class="chevron" picking-mode="Ignore" /></ui:Button>
+                        <ui:Button name="btn-about-google-privacy" class="row-button row-button--opens about__link"><ui:Label text="#about.arPrivacy" class="row-button__label" picking-mode="Ignore" /><ui:VisualElement class="chevron" picking-mode="Ignore" /></ui:Button>
+                        <ui:Button name="btn-about-google-data" class="row-button row-button--opens about__link"><ui:Label text="#about.arData" class="row-button__label" picking-mode="Ignore" /><ui:VisualElement class="chevron" picking-mode="Ignore" /></ui:Button>
+                    </ui:VisualElement>
+                    <!-- Sources and licences. -->
+                    <ui:VisualElement class="setting">
+                        <ui:Label text="#about.sources" class="entry__name setting__name" />
+                        <ui:Label text="#about.mapText" class="entry__text about__text" />
+                        <ui:Label text="#about.techText" class="entry__text about__text" />
+                    </ui:VisualElement>
+                    <!-- Developer (hidden until the version line is tapped 7 times): completes both modes perfectly,
+                         so Ask Sturdza opens, for testing. -->
+                    <ui:VisualElement name="about-dev" class="setting is-hidden">
+                        <ui:Label text="#about.dev" class="entry__name setting__name" />
+                        <ui:Label text="#about.devText" class="entry__text about__text" />
+                        <ui:Button name="btn-dev-complete" class="row-button about__link"><ui:Label text="#about.devComplete" class="row-button__label" picking-mode="Ignore" /></ui:Button>
+                        <!-- While a mode is open: why the progress can't be changed now. -->
+                        <ui:Label name="about-dev-locked" text="#about.devLocked" class="entry__text about__text is-hidden" />
+                        <ui:Label name="about-dev-note" text="" class="entry__text about__text is-hidden" />
+                    </ui:VisualElement>
+                    <!-- The colophon: the type the page is set in, centred under a thin-and-thick rule. -->
+                    <ui:VisualElement class="about__colophon">
+                        <ui:VisualElement class="rule rule--centred"><ui:VisualElement class="rule__thin" /><ui:VisualElement class="rule__thick" /></ui:VisualElement>
+                        <ui:Label text="#about.colophon" class="about__colophon-text" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
+            </ui:ScrollView>
+            <!-- Back to the settings page: the arrow at the top left. -->
+            <ui:Button name="btn-about-back" class="icon-button icon-button--corner"><IconGlyph icon="Back" class="icon" /></ui:Button>
         </ui:VisualElement>
 
         <!-- Who was Mihail Sturdza: a short card over the modes page (only what the museum's texts tell). -->
@@ -506,20 +654,103 @@
                 <ui:Label text="#who.text1" class="card__text" />
                 <ui:Label text="#who.text2" class="card__text" />
                 <ui:Label text="#who.text3" class="card__text" />
+                <ui:Button name="btn-who-close" class="icon-button icon-button--card"><IconGlyph icon="Close" class="icon" /></ui:Button>
+            </ui:VisualElement>
+        </ui:VisualElement>
+
+        <!-- Before Android asks for the camera / location: why, in plain words. The first time the camera view starts
+             it also carries Google's notice for the Geospatial API (sensor data, with Learn more), shown even when
+             Android has nothing to ask. -->
+        <ui:VisualElement name="card-permission" class="screen screen--centered screen--dimmed is-hidden">
+            <ui:VisualElement class="card">
+                <ui:Label name="permission-title" text="#permission.title" class="card__title" />
+                <ui:Label name="permission-text" text="" class="card__text" />
+                <ui:VisualElement name="permission-google" class="permission__google">
+                    <ui:Label text="#permission.google" class="card__text permission__google-text" />
+                    <ui:Button name="btn-permission-learn" text="#common.learnMore" class="row-button row-button--opens permission__learn"><ui:VisualElement class="chevron" picking-mode="Ignore" /></ui:Button>
+                </ui:VisualElement>
                 <ui:VisualElement class="card__actions">
-                    <ui:Button name="btn-who-close" text="#common.back" class="btn btn--primary" />
+                    <ui:Button name="btn-permission-continue" text="#common.continue" class="btn btn--primary" />
+                    <ui:Button name="btn-permission-back" text="#common.back" class="btn" />
                 </ui:VisualElement>
             </ui:VisualElement>
         </ui:VisualElement>
 
-        <!-- Before Android asks for the camera / location: why, in plain words. -->
-        <ui:VisualElement name="card-permission" class="screen screen--centered screen--dimmed is-hidden">
+        <!-- How to place: the first time scanning starts, and again from the ? on the scan slip. -->
+        <ui:VisualElement name="card-coach" class="screen screen--centered screen--dimmed is-hidden">
             <ui:VisualElement class="card">
-                <ui:Label text="#permission.title" class="card__title" />
-                <ui:Label name="permission-text" text="" class="card__text" />
+                <ui:Label name="coach-title" text="" class="card__title" />
+                <ScanCoachDrawing class="coach__drawing" />
+                <ui:VisualElement class="coach__step">
+                    <ui:Label text="1" class="coach__number" />
+                    <ui:Label text="#coach.step1" class="coach__text" />
+                </ui:VisualElement>
+                <ui:VisualElement class="coach__step">
+                    <ui:Label text="2" class="coach__number" />
+                    <ui:Label text="#coach.step2" class="coach__text" />
+                </ui:VisualElement>
+                <ui:VisualElement class="coach__step">
+                    <ui:Label text="3" class="coach__number" />
+                    <ui:Label text="#coach.step3" class="coach__text" />
+                </ui:VisualElement>
                 <ui:VisualElement class="card__actions">
-                    <ui:Button name="btn-permission-continue" text="#common.continue" class="btn btn--primary" />
-                    <ui:Button name="btn-permission-back" text="#common.back" class="btn" />
+                    <ui:Button name="btn-coach-start" text="#coach.start" class="btn btn--primary" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+        </ui:VisualElement>
+
+        <!-- How to move it: the first time the academy (or the bust) is adjusted, and again from the ? on the Adjust
+             slip. Each gesture drawn moving, with one line. -->
+        <ui:VisualElement name="card-gestures" class="screen screen--centered screen--dimmed is-hidden">
+            <ui:VisualElement class="card">
+                <ui:Label name="gestures-title" text="" class="card__title card__title--closable" />
+                <ui:Button name="btn-gestures-close" class="icon-button icon-button--card"><IconGlyph icon="Close" class="icon" /></ui:Button>
+                <ui:VisualElement class="coach__gesture">
+                    <GestureCoachDrawing gesture="Drag" class="coach__gesture-drawing" />
+                    <ui:Label name="gestures-drag" text="" class="coach__text" />
+                </ui:VisualElement>
+                <ui:VisualElement class="coach__gesture">
+                    <GestureCoachDrawing gesture="Twist" class="coach__gesture-drawing" />
+                    <ui:Label name="gestures-twist" text="" class="coach__text" />
+                </ui:VisualElement>
+                <ui:VisualElement class="coach__gesture">
+                    <GestureCoachDrawing gesture="Pinch" class="coach__gesture-drawing" />
+                    <ui:Label name="gestures-pinch" text="" class="coach__text" />
+                </ui:VisualElement>
+                <ui:Label text="#gestures.fine" class="coach__aside" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+
+        <!-- How the map works: the first time the map opens, and again from the ? on the map's slip. The map's key:
+             each mark drawn as on the map (MapKeyGlyph) with one line; the numbers come from the score's rule. -->
+        <ui:VisualElement name="card-map-help" class="screen screen--centered screen--dimmed is-hidden">
+            <ui:VisualElement class="card">
+                <ui:Label text="#mapHelp.title" class="card__title card__title--closable" />
+                <ui:Button name="btn-map-help-close" class="icon-button icon-button--card"><IconGlyph icon="Close" class="icon" /></ui:Button>
+                <ui:Label text="#mapHelp.move" class="coach__text coach__intro" />
+                <ui:VisualElement class="coach__key">
+                    <MapKeyGlyph mark="Academy" class="coach__key-mark" />
+                    <ui:Label text="#mapHelp.academy" class="coach__text" />
+                </ui:VisualElement>
+                <ui:VisualElement class="coach__key">
+                    <MapKeyGlyph mark="Guess" class="coach__key-mark" />
+                    <ui:Label name="map-help-guess" text="" class="coach__text" />
+                </ui:VisualElement>
+                <ui:VisualElement class="coach__key">
+                    <MapKeyGlyph mark="Miss" class="coach__key-mark" />
+                    <ui:Label name="map-help-miss" text="" class="coach__text" />
+                </ui:VisualElement>
+                <ui:VisualElement class="coach__key">
+                    <MapKeyGlyph mark="Circle" class="coach__key-mark" />
+                    <ui:Label name="map-help-circle" text="" class="coach__text" />
+                </ui:VisualElement>
+                <ui:VisualElement class="coach__key">
+                    <MapKeyGlyph mark="SmallCircle" class="coach__key-mark" />
+                    <ui:Label name="map-help-small" text="" class="coach__text" />
+                </ui:VisualElement>
+                <ui:VisualElement class="coach__key coach__key--last">
+                    <MapKeyGlyph mark="Place" class="coach__key-mark" />
+                    <ui:Label name="map-help-place" text="" class="coach__text" />
                 </ui:VisualElement>
             </ui:VisualElement>
         </ui:VisualElement>
@@ -566,9 +797,9 @@
             <ui:VisualElement name="photo-preview-image" class="photo-preview__image" picking-mode="Ignore" />
             <ui:VisualElement class="slip">
                 <ui:Label name="photo-status" class="hint" picking-mode="Ignore" />
-                <ui:Button name="btn-photo-share" text="#photo.share" class="btn btn--primary is-hidden" />
-                <ui:VisualElement class="quiet-row">
-                    <ui:Button name="btn-photo-close" text="#photo.close" class="btn btn--quiet" />
+                <ui:VisualElement class="slip-actions">
+                    <ui:Button name="btn-photo-share" class="btn btn--primary btn--icon-text is-hidden"><IconGlyph icon="Share" class="btn__icon" /><ui:Label text="#photo.share" class="btn__label" /></ui:Button>
+                    <ui:Button name="btn-photo-close" class="icon-button"><IconGlyph icon="Close" class="icon" /></ui:Button>
                 </ui:VisualElement>
             </ui:VisualElement>
         </ui:VisualElement>

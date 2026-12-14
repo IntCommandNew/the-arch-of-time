@@ -17,6 +17,7 @@ results.
 | Run | Date | App version | Model | Simulated SUS (average of 7) | Results |
 |---|---|---|---|---|---|
 | run1 | 7 Dec 2026 | Week 10 (places page, settings, play menu, marble Sturdza, Then & Now photo) | Claude Sonnet 5.5 (Claude Code) | 63.6 | [summary](results/run1/summary.md), [findings](results/run1/findings.md), [fix plan](results/run1/fix-plan.md) |
+| run2 | 14 Dec 2026 | Week 11 (run 1's fixes, About page, permission card, how-to cards, new Adjust slip, map help and clues, quiz retry, walking guide with a map app, In Iași answers) | Claude Sonnet 5.5 (Claude Code) | 57.5 | [summary](results/run2/summary.md), [findings](results/run2/findings.md), [compared with run 1](results/run2/vs-earlier-run.md) |
 
 ## Files
 
@@ -25,8 +26,8 @@ results.
 | [01_UAIC_Identity.md](01_UAIC_Identity.md) | UAIC's visual identity (name, emblem, colours, type, photos, mascot) from the university's own sources, and what it means for the app | Done |
 | [02_SimilarApps.md](02_SimilarApps.md) | Immersive Oradea and other heritage AR apps: shared features, theirs only, ours only | Done (from public sources; Immersive Oradea still to be tried by hand) |
 | [03_SimulationPrompt.md](03_SimulationPrompt.md) | The prompt that runs the simulated users (7 personas, 9 tasks, walkthrough + heuristics + synthesis) | Done |
-| `kit/` | The test kit: what the simulated users "see" (start with `kit/README.md`) | Done (6 Dec 2026) |
-| `results/run<N>/` | Each run's results: per-persona walkthroughs, findings, heuristics, journey, comparison, summary for the team, kit gaps | run1 done |
+| `kit/` | The test kit: what the simulated users "see" (start with `kit/README.md`) | Done (6 Dec 2026; rebuilt 14 Dec 2026 for run 2) |
+| `results/run<N>/` | Each run's results: per-persona walkthroughs, findings, heuristics, journey, comparison, summary for the team, kit gaps | run1, run2 done |
 | `tools/` | The scripts that rebuild the kit's screenshots from the app (for a new run after fixes) | Done |
 | `sources/`, `screens_full/` | Kept on the author's computer only, not published: the university's own files (identity manual, logos; linked from `01_UAIC_Identity.md`) and the full-size screenshots (the kit's are half-size copies) | Local |
 

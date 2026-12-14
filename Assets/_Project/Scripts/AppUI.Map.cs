@@ -22,9 +22,13 @@ public partial class AppUI
     QuestMapView mapView;
     Label mapTitle;
     Label mapRiddle;
+    Label mapClue;
     Label mapStatus;
     Label mapPoints;
     Button mapCheck;
+    RepeatButton mapZoomIn, mapZoomOut;
+
+    const long ZoomIntervalMs = 220; // held, a zoom button steps again this often
 
     public bool IsMapOpen => IsOpen(questMap);
 
@@ -34,17 +38,41 @@ public partial class AppUI
         mapView = Find<QuestMapView>("map-view");
         mapTitle = Find<Label>("map-title");
         mapRiddle = Find<Label>("map-riddle");
+        mapClue = Find<Label>("map-clue");
         mapStatus = Find<Label>("map-status");
         mapPoints = Find<Label>("map-points");
         mapCheck = Find<Button>("btn-map-check");
         Wire(mapCheck, () => MapCheckClicked?.Invoke());
         Wire(Find<Button>("btn-map-back"), () => MapBackClicked?.Invoke());
-        if (mapView != null) mapView.Tapped += OnMapViewTapped;
+        mapZoomIn = Find<RepeatButton>("btn-map-zoom-in");
+        mapZoomOut = Find<RepeatButton>("btn-map-zoom-out");
+        WireZoom(mapZoomIn, true);
+        WireZoom(mapZoomOut, false);
+        if (mapView == null) return;
+        mapView.Tapped += OnMapViewTapped;
+        mapView.ViewChanged += RefreshZoomButtons;
+        RefreshZoomButtons();
     }
 
     void TearDownMap()
     {
-        if (mapView != null) mapView.Tapped -= OnMapViewTapped;
+        if (mapView == null) return;
+        mapView.Tapped -= OnMapViewTapped;
+        mapView.ViewChanged -= RefreshZoomButtons;
+    }
+
+    void WireZoom(RepeatButton button, bool zoomIn)
+    {
+        if (button == null) return;
+        button.SetAction(() => mapView?.StepZoom(zoomIn), RepeatDelayMs, ZoomIntervalMs);
+        repeatButtons.Add(button);
+    }
+
+    /// Faded at the closest view (plus) and with the whole map in sight (minus).
+    void RefreshZoomButtons()
+    {
+        mapZoomIn?.SetEnabled(mapView.CanZoomIn);
+        mapZoomOut?.SetEnabled(mapView.CanZoomOut);
     }
 
     void OnMapViewTapped(Vector2 metres) => MapTapped?.Invoke(metres);
@@ -59,11 +87,23 @@ public partial class AppUI
     /// <summary>Opens the map with the riddle above it, showing the whole map.</summary>
     public void ShowMap(string title, string riddle)
     {
-        if (mapTitle != null) mapTitle.text = title ?? "";
-        SetHint(mapRiddle, riddle);
+        SetMapTexts(title, riddle);
         Open(questMap);
         mapView?.ShowAll();
     }
+
+    /// <summary>The piece's name and its riddle above the map.</summary>
+    public void SetMapTexts(string title, string riddle)
+    {
+        if (mapTitle != null) mapTitle.text = title ?? "";
+        SetHint(mapRiddle, riddle);
+    }
+
+    /// <summary>The written clue under the riddle (null hides it; the map gives it the room).</summary>
+    public void SetMapClue(string clue) => SetHint(mapClue, clue);
+
+    /// <summary>Marks where the academy stood (metres on the map), with its name.</summary>
+    public void SetMapAcademy(Vector2 metres, string name) => mapView?.SetAcademy(metres, name);
 
     public void HideMap() => Close(questMap);
 

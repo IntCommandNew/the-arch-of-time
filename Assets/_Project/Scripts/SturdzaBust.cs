@@ -10,6 +10,9 @@ using UnityEngine;
 /// - lip sync: the vowel shapes (V_A, V_E, V_I, V_O, V_U) from the first two formants of his voice while it plays,
 ///   opened with its loudness (+ a little Jaw_Open on top); V_F on hissing sounds (f, v, s); V_Closed (lips
 ///   together) in the short silences;
+/// - bigger head and neck movement (after the Animator, in LateUpdate; the teacher's feedback, 14 Dec 2026): the
+///   clips' motion made larger, and the head turning with his gaze: towards the visitor when he looks at them (the
+///   eyes first, the head following), part of the way when he glances elsewhere, and now and then a look around;
 /// - his eyes (after the Animator, in LateUpdate): they look around and meet the camera's in spells, more while he
 ///   speaks or listens, with quick saccades; blinks at random moments and now and then with a glance;
 /// - brows and a slight smile with the speech and the cue.
@@ -59,6 +62,28 @@ public class SturdzaBust : MonoBehaviour
     [Tooltip("Chance of a blink when his eyes jump to a new place.")]
     [SerializeField] float blinkOnGlance = 0.35f;
 
+    [Header("Head movement")]
+    [Tooltip("The clips' head and neck motion is made this many times larger.")]
+    [SerializeField] float clipBoost = 2.2f;
+    [Tooltip("...and the chest's (breathing).")]
+    [SerializeField] float chestBoost = 1.5f;
+    [Tooltip("How much of the way to the visitor the head turns when he looks at them (the eyes do the rest).")]
+    [SerializeField] float followShare = 0.75f;
+    [Tooltip("How much of a glance elsewhere the head turns.")]
+    [SerializeField] float awayShare = 0.6f;
+    [Tooltip("The head's largest turn to either side (degrees, neck and head together).")]
+    [SerializeField] float headYawMax = 28f;
+    [Tooltip("Its largest tilt up and down (degrees).")]
+    [SerializeField] Vector2 headPitchMax = new Vector2(10f, 12f);
+    [Tooltip("Seconds the head takes to follow the eyes (about).")]
+    [SerializeField] float headLag = 0.35f;
+    [Tooltip("The neck's share of a turn (the head does the rest).")]
+    [SerializeField] float neckShare = 0.4f;
+    [Tooltip("While quiet, the chance that a glance elsewhere is a look around (a bigger turn of the head).")]
+    [SerializeField] float lookAroundChance = 0.3f;
+    [Tooltip("A look around: degrees to the side and up.")]
+    [SerializeField] Vector2 lookAroundRange = new Vector2(22f, 6f);
+
     const int Samples = 256;
     const int Bins = 1024;
 
@@ -81,7 +106,15 @@ public class SturdzaBust : MonoBehaviour
 
     Animator animator;
     SkinnedMeshRenderer face;
-    Transform model, head, eyeLeft, eyeRight;
+    Transform model, head, eyeLeft, eyeRight, neck, chest;
+    Quaternion headRest, neckRest, chestRest; // their local rotations in the rest pose
+    // What the Animator gave them and what this script then wrote: an Animator that culls (off screen) leaves the
+    // bones as they were, and the boost and the turn must not pile up on their own result.
+    readonly Quaternion[] animated = new Quaternion[3], written = new Quaternion[3];
+    bool wroteBones;
+    Transform[] bones = new Transform[0];      // head, neck, chest
+    Vector2 headTurn, headTurnSpeed;          // the head's own turn now (degrees: to the bust's +X +, up +)
+    bool lookingAround;
     Vector3 eyeLeftForward, eyeRightForward; // each eye's forward, in its own space (from the rest pose)
     Quaternion eyeLeftRest, eyeRightRest;    // each eye's local rotation in the rest pose
     Vector3 headForward, headUp;             // the face's front and up, in the head's space
@@ -119,6 +152,8 @@ public class SturdzaBust : MonoBehaviour
             if (t.name == "Head") head = t;
             else if (t.name == "Eye_L") eyeLeft = t;
             else if (t.name == "Eye_R") eyeRight = t;
+            else if (t.name == "Neck") neck = t;
+            else if (t.name == "Chest") chest = t;
             else if (t.name == "Bust") face = t.GetComponent<SkinnedMeshRenderer>();
         }
         if (face != null)
@@ -150,6 +185,10 @@ public class SturdzaBust : MonoBehaviour
             eyeRightForward = Quaternion.Inverse(eyeRight.rotation) * model.forward;
             eyeRightRest = eyeRight.localRotation;
         }
+        bones = new[] { head, neck, chest };
+        if (head != null) headRest = head.localRotation;
+        if (neck != null) neckRest = neck.localRotation;
+        if (chest != null) chestRest = chest.localRotation;
         if (head != null)
         {
             headForward = Quaternion.Inverse(head.rotation) * model.forward;
@@ -170,6 +209,8 @@ public class SturdzaBust : MonoBehaviour
         state = null; // the Animator starts again in Idle
         gazeReady = false;
         glanceUntil = 0f;
+        headTurn = headTurnSpeed = Vector2.zero;
+        wroteBones = false;
     }
 
     void Update()
@@ -181,7 +222,11 @@ public class SturdzaBust : MonoBehaviour
         UpdateMouth(talkingNow, voice, cueNow);
     }
 
-    void LateUpdate() => UpdateEyes();
+    void LateUpdate()
+    {
+        UpdateHeadPose();
+        UpdateEyes();
+    }
 
     static void FindVoices()
     {
@@ -367,6 +412,68 @@ public class SturdzaBust : MonoBehaviour
 
     static float Ease(float rate, float dt) => 1f - Mathf.Exp(-rate * dt);
 
+    // Head movement
+    /// After the Animator: the clips' motion made larger, then the head turned with the gaze (neck and head share
+    /// the turn, around the bust's own up and right axes, so it never leans).
+    void UpdateHeadPose()
+    {
+        if (head == null || neck == null || model == null) return;
+        for (int i = 0; i < bones.Length; i++)
+        {
+            if (bones[i] == null) continue;
+            // Still what this script wrote last frame: the Animator didn't update it, so start from its last pose.
+            if (!wroteBones || bones[i].localRotation != written[i]) animated[i] = bones[i].localRotation;
+            bones[i].localRotation = animated[i];
+        }
+        Boost(head, headRest, clipBoost);
+        Boost(neck, neckRest, clipBoost);
+        if (chest != null) Boost(chest, chestRest, chestBoost);
+
+        Vector2 wanted = Vector2.zero;
+        var cam = Camera.main;
+        if (gazeReady && lookingAtCamera && cam != null)
+        {
+            Vector3 toCamera = cam.transform.position - head.position;
+            if (TryAngles(toCamera, out Vector2 angles) && Mathf.Abs(angles.x) < lookCone)
+                wanted = angles * followShare;
+        }
+        else if (gazeReady)
+        {
+            wanted = awayAngles * (lookingAround ? 0.85f : awayShare);
+        }
+        wanted.x = Mathf.Clamp(wanted.x, -headYawMax, headYawMax);
+        wanted.y = Mathf.Clamp(wanted.y, -headPitchMax.y, headPitchMax.x);
+        headTurn = Vector2.SmoothDamp(headTurn, wanted, ref headTurnSpeed, headLag, Mathf.Infinity, Time.deltaTime);
+
+        Vector3 up = model.up, right = model.right;
+        Quaternion Turn(float share) =>
+            Quaternion.AngleAxis(headTurn.x * share, up) * Quaternion.AngleAxis(-headTurn.y * share, right);
+        neck.rotation = Turn(neckShare) * neck.rotation;
+        head.rotation = Turn(1f - neckShare) * head.rotation;
+        for (int i = 0; i < bones.Length; i++)
+            if (bones[i] != null) written[i] = bones[i].localRotation;
+        wroteBones = true;
+    }
+
+    /// A bone's motion away from its rest pose, made the given number of times larger.
+    static void Boost(Transform bone, Quaternion rest, float factor)
+    {
+        var delta = Quaternion.Inverse(rest) * bone.localRotation;
+        bone.localRotation = rest * Quaternion.SlerpUnclamped(Quaternion.identity, delta, factor);
+    }
+
+    /// A direction as degrees from the bust's front: to the side (+ = the bust's +X, as AngleAxis about its up
+    /// turns) and up (+); false if it is behind him.
+    bool TryAngles(Vector3 direction, out Vector2 angles)
+    {
+        Vector3 local = model.InverseTransformDirection(direction);
+        angles = Vector2.zero;
+        if (local.z <= 0.01f) return false;
+        angles.x = Mathf.Atan2(local.x, local.z) * Mathf.Rad2Deg;
+        angles.y = Mathf.Atan2(local.y, new Vector2(local.x, local.z).magnitude) * Mathf.Rad2Deg;
+        return true;
+    }
+
     // Eyes
     void UpdateEyes()
     {
@@ -385,9 +492,11 @@ public class SturdzaBust : MonoBehaviour
         bool canMeet = toCamera.sqrMagnitude > 1e-8f && Vector3.Angle(front, toCamera) < lookCone;
 
         if (now >= glanceUntil || (lookingAtCamera && !canMeet)) NextGlance(canMeet);
+        // A look elsewhere is set from the bust's own front (the head turns part of the way there itself).
         Vector3 target = lookingAtCamera && canMeet
             ? toCamera.normalized
-            : Quaternion.AngleAxis(awayAngles.x, up) * Quaternion.AngleAxis(-awayAngles.y, right) * front;
+            : Quaternion.AngleAxis(awayAngles.x, model.up) * Quaternion.AngleAxis(-awayAngles.y, model.right) *
+              model.forward;
         // A little drift while holding a look (the eyes are never quite still).
         target = Quaternion.AngleAxis((Mathf.PerlinNoise(now * 0.7f, 3.3f) - 0.5f) * 1.2f, up)
                  * Quaternion.AngleAxis((Mathf.PerlinNoise(now * 0.7f, 9.1f) - 0.5f) * 0.8f, right) * target;
@@ -417,6 +526,7 @@ public class SturdzaBust : MonoBehaviour
         bool wasLooking = lookingAtCamera;
         Vector2 before = awayAngles;
         lookingAtCamera = canMeet && Random.value < share;
+        lookingAround = false;
         if (lookingAtCamera)
         {
             glanceUntil = now + Random.Range(contactHold.x, contactHold.y);
@@ -426,10 +536,17 @@ public class SturdzaBust : MonoBehaviour
             if (cueNow == Cue.Thinking && !talkingNow)
                 awayAngles = new Vector2(Random.Range(0.5f, 1f) * awayRange.x * (Random.value < 0.5f ? -1f : 1f),
                                          Random.Range(0.6f, 1f) * awayRange.y);
+            else if (!engaged && Random.value < lookAroundChance)
+            {
+                // A look around: a bigger turn of the head, held a little longer.
+                lookingAround = true;
+                awayAngles = new Vector2(Random.Range(0.6f, 1f) * lookAroundRange.x * (Random.value < 0.5f ? -1f : 1f),
+                                         Random.Range(-0.3f, 1f) * lookAroundRange.y);
+            }
             else
                 awayAngles = new Vector2(Random.Range(-awayRange.x, awayRange.x),
                                          Random.Range(-awayRange.y, awayRange.y * 0.5f));
-            glanceUntil = now + Random.Range(awayHold.x, awayHold.y);
+            glanceUntil = now + Random.Range(awayHold.x, awayHold.y) * (lookingAround ? 1.5f : 1f);
         }
         bool bigJump = wasLooking != lookingAtCamera || (before - awayAngles).magnitude > 6f;
         if (bigJump && blinkStart < 0f && Random.value < blinkOnGlance) nextBlink = now;

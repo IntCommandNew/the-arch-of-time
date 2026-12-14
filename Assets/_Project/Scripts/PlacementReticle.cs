@@ -27,6 +27,9 @@ public class PlacementReticle : MonoBehaviour
 
     public bool IsVisible => meshRenderer != null && meshRenderer.enabled;
 
+    /// <summary>The ring's outer radius in metres.</summary>
+    public float OuterRadius => outerRadius;
+
     void Awake()
     {
         meshRenderer = GetComponent<MeshRenderer>();

@@ -47,7 +47,7 @@ The Arch of Time turns this lost history into a location-based AR quest. Welcome
 - **"Then & Now" photo** _(done in week 10)_: a photo of the academy today, printed under an engraving of it as it was, ready to share.
 - **Languages**: English by default, with Romanian support. Other languages are planned to be supported.
 
-**Status as of week 10:** all the planned content is in the app, with the "Then & Now" photo added this week. The work now goes into improving the app: refining the 3D models (Mihail Sturdza's bust was remade this week), better animations, a better interface and user experience (a first usability study with simulated users was made and acted on this week), support for other major languages, technical improvements and extensive testing with real users.
+**Status as of week 11:** all the planned content is in the app. The work now goes into improving it: this week the interface was reworked after the teacher's feedback (the back button, placing, the Adjust screen, the university's identity), an About page was added, the academy's look was refined, and a second usability study with simulated users measured the changes. Next come a better finale, text sizes that follow the phone's setting, better animations, support for other major languages, technical improvements and extensive testing with real users.
 
 ### Part of a larger project
 
@@ -66,6 +66,58 @@ What this means for this repository:
 Each week we add what is new, a video of the new features, and screenshots where applicable.
 
 <!-- Copy this block for each new week, newest week on top -->
+
+### Week 11: The teacher's feedback, a new Adjust screen and a second study with simulated users
+
+**What's new**
+
+- **After the teacher's feedback**, worked through step by step:
+  - The phone's back button now works everywhere: it closes the open card or menu, or goes back one page. Leaving a mode still asks first.
+  - You can tap the target ring to place the academy or the bust. The first time, a "How to place" card shows how with a moving drawing, and tips appear when the camera can't find the floor.
+  - The university's identity: its colours (ultramarine, black and silver) and a band with the university's emblem on the places and settings pages.
+  - Everything you can tap now looks like it: framed menu entries, Ask Sturdza's example questions as framed slips, one settings gear in the top corner of every screen, and drawn icons for the small actions.
+  - A new, smaller Adjust screen. A short tutorial shows the finger gestures. One page holds the options (show the base or pedestal, see-through while adjusting); the other holds fine controls drawn as the instruments of an old engraved plan: a compass rose to move, a compass ring to turn (with "Face south"), a scale bar for the size and a ruler for the height (with "On the ground"). The screen folds away to free the view.
+  - Mihail Sturdza's head moves more: livelier animations, and he turns towards you and with his glances.
+- **An "About the app" page** in the settings: the larger project and the University Museum, how AI is used, what data the app sends and never sends, Google's notices about augmented reality, sources and licences. The language choice became a list with flags, and every on / off choice a switch.
+- **More fixes from the study with simulated users**:
+  - The score is explained on the progress page, and a "How the map works" card shows the map's marks the first time it opens.
+  - Fairer riddles. In Iași, the riddle's card says the compass leads you there, and a "Show the answer" button names the place. In Anywhere, the academy is marked on the map, the first wrong try brings a written clue, and the map has zoom buttons.
+  - Safer walking in Iași: open the place in the phone's own map app, a reminder to look up at crossings, and a vibration near the place and at it.
+  - Names are consistent in each language: "Arcul timpului" on the Romanian screens, English place names on the English ones.
+  - Pieces and seals no longer appear inside walls, and the cards suggest lowering the phone and taking a break.
+- **The academy looks less artificial**: a brown roof, olive grass, worn stone paving and textures that catch the light, on the longer base that holds the arch and the bust.
+- **A second run of the study with simulated users** ([docs/ux-study](docs/ux-study/README.md), run 2): the test kit was rebuilt for this week's app and the same seven simulated users went through it, with a comparison with the first run. Of the first run's 29 findings, 5 are fixed and 9 improved; a few remain, such as text that doesn't follow the phone's text size, pale secondary text, the length of the In Iași walk, and Ask Sturdza opening only after a whole mode. The simulated score went from 63.6 to 57.5; the study points to its richer test kit as a likely reason, and only a test with real people can tell.
+
+**Video**
+
+https://github.com/user-attachments/assets/38e2a2cf-9815-4218-9ac2-cbaf2807b39f
+
+https://github.com/user-attachments/assets/05442558-401f-4b27-be6d-899cfb47b7e6
+
+https://github.com/user-attachments/assets/f610c57b-088d-4e36-822b-772036fefeb0
+
+The first video shows the start of the app and the Anywhere mode with this week's new screens (no sound). The second one shows Ask Sturdza with the new Adjust screen and his livelier head, with sound. The third one shows the In Iași guide opening the place in a map app (no sound). All three were recorded at home, not at the academy's site in Iași.
+
+**Screenshots**
+
+_No screenshots this week._
+
+**AI prompt logs**
+
+Every prompt given to an AI tool this week and what was done after it (see [AI usage](docs/AIUsage.md)):
+
+- [Claude Code 01](docs/prompts/LogPromptWeek11_Code01.md): the teacher's feedback: a plan, the back button, tapping the ring, a scan tutorial, the university's colours
+- [Claude Code 02](docs/prompts/LogPromptWeek11_Code02.md): tappable buttons, one settings gear, icon buttons
+- [Claude Code 03](docs/prompts/LogPromptWeek11_Code03.md): a smaller Adjust screen and its engraved instruments
+- [Claude Code 04](docs/prompts/LogPromptWeek11_Code04.md): tutorials for placing and moving, a foldable Adjust screen
+- [Claude Code 05](docs/prompts/LogPromptWeek11_Code05.md): the Adjust screen's height controls
+- [Claude Code 06](docs/prompts/LogPromptWeek11_Code06.md): the About page, the language list and the switches
+- [Claude Code 07](docs/prompts/LogPromptWeek11_Code07.md): the score explained, the map's help card, fixes after a phone test
+- [Claude Code 08](docs/prompts/LogPromptWeek11_Code08.md): fairer riddles, zoom buttons on the map
+- [Claude Code 09](docs/prompts/LogPromptWeek11_Code09.md): the walking guide, names in both languages, pieces clear of walls, the academy's textures, Sturdza's head
+- [Claude Code 10](docs/prompts/LogPromptWeek11_Code10.md): the base's seams, a see-through switch for each model
+- [Claude Code 11](docs/prompts/LogPromptWeek11_Code11.md): preparing the second study run, this week's videos and the push
+- [Claude Code 12](docs/prompts/LogPromptWeek11_Code12.md): the usability study, run 2
 
 ### Week 10: The Then & Now photo, a marble Sturdza and a study with simulated users
 

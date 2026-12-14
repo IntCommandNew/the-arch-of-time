@@ -44,8 +44,9 @@ public static class Localization
     {
         get
         {
+            int last = Enum.GetValues(typeof(Language)).Length - 1;
             if (PlayerPrefs.HasKey(LanguageKey))
-                return (Language)Mathf.Clamp(PlayerPrefs.GetInt(LanguageKey), 0, 1);
+                return (Language)Mathf.Clamp(PlayerPrefs.GetInt(LanguageKey), 0, last);
             return Application.systemLanguage == SystemLanguage.Romanian ? Language.Romanian : Language.English;
         }
     }
@@ -93,6 +94,16 @@ public static class Localization
         {
             return Ui(key);
         }
+    }
+
+    /// <summary>
+    /// Romanian puts "de" between a number and what it counts from 20 on ("100 de puncte", but "10 puncte",
+    /// "110 puncte"): " de" or nothing, for a text's {1} after its number. English texts leave it out.
+    /// </summary>
+    public static string De(int count)
+    {
+        int lastTwo = Math.Abs(count) % 100;
+        return count != 0 && (lastTwo == 0 || lastTwo >= 20) ? " de" : "";
     }
 
     /// <summary>The UI string for this key in the given language, with {0}, {1}... filled in (the narration

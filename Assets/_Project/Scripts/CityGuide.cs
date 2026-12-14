@@ -70,6 +70,12 @@ public class CityGuide : MonoBehaviour
     public event Action Changed;
     /// <summary>Raised every frame while guiding with a known heading (for the needle, which turns smoothly).</summary>
     public event Action HeadingChanged;
+    /// <summary>
+    /// Raised once when the user comes near the target and once at it (Near, Arrived), so they can be told without
+    /// looking at the screen. Not when the guide starts there, nor again for GPS noise at the edge: only after
+    /// walking well away first.
+    /// </summary>
+    public event Action<Stage> Reached;
 
     public CityTarget Target { get; private set; }
     public Stage CurrentStage { get; private set; } = Stage.NoFix;
@@ -100,6 +106,9 @@ public class CityGuide : MonoBehaviour
     bool guiding;
     double trendReference = double.NaN;
     float nextRefresh;
+    const float NearAgainFactor = 1.5f; // beyond this share of the hot radius, coming near counts again
+    CityTarget reachedTarget;           // the target closestStage is about
+    Stage closestStage;                 // how close the user already came to it
 
     /// <summary>Starts guiding to a target (and the location service, if it isn't running).</summary>
     public void Begin(CityTarget target)
@@ -193,7 +202,25 @@ public class CityGuide : MonoBehaviour
             trendReference = DistanceMetres;
         }
         CurrentStage = stage;
+        NoteApproach(hot);
         Changed?.Invoke();
+    }
+
+    /// Raises Reached when the user gets closer than before; kept per target, also while its camera is open.
+    void NoteApproach(float hot)
+    {
+        if (reachedTarget != Target)
+        {
+            reachedTarget = Target;
+            closestStage = CurrentStage;
+            return;
+        }
+        if (closestStage == Stage.Arrived && DistanceMetres > LeaveRadius) closestStage = Stage.Near;
+        if (closestStage == Stage.Near && DistanceMetres > hot * NearAgainFactor) closestStage = Stage.Far;
+        if (CurrentStage <= closestStage) return;
+        closestStage = CurrentStage;
+        Debug.Log($"[CityGuide] {CurrentStage}: {DistanceMetres:0} m from {Target.name} ({Source} +/-{Accuracy:0} m)");
+        Reached?.Invoke(CurrentStage);
     }
 
     /// The phone's heading, where the target is from it and whether the phone lies flat; true with a heading.

@@ -1,25 +1,31 @@
 /* The Arch of Time: the interface's styles. The design is described in docs/Design.md: Iasi's printed matter of
    1835 to 1858 (rag paper, iron-gall ink, the blue ink and the rose / green papers of the 1858 Cap de bour stamps,
-   the prince's red wax). Light paper with dark ink, which also reads best outdoors in the sun.
-   Colours (Palette.cs has the same values for what is drawn in code):
-     paper      rgb(230, 223, 204)  sheets, slips, menu pages
-     ink        rgb(34, 27, 22)     text, rules, outlines; at 72 % for secondary text
-     prussian   rgb(30, 57, 102)    the main action, collected pieces, "colder"
-     rose       rgb(227, 180, 170)  where you are now, a wrong answer
-     verdigris  rgb(169, 195, 160)  a right answer
-     wax        rgb(140, 32, 28)    seals and secrets only; "warmer"
+   the prince's red wax). Light paper with dark ink, which also reads best outdoors in the sun. The main colour is
+   the university's ultramarine, and its pages (places, settings, about) carry the university's identity band:
+   an ultramarine block over a silver band with the logo (UAIC visual identity manual, 2012).
+   Colours: the UAIC visual identity manual's (2012) for the interface's base, our own for the paper and the
+   coloured accents (Palette.cs has the same values):
+     paper       rgb(238, 235, 228) sheets, slips, menu pages (a light rag paper)
+     black       rgb(55, 52, 53)    text, rules, outlines; at 72 % for secondary text (UAIC #373435)
+     ultramarine rgb(5, 65, 100)    the main action, collected pieces, "colder", the map's water, a bar marking
+                                    the suggested place and the current stop (UAIC #054164)
+     silver      rgb(230, 231, 232) the identity band (UAIC #E6E7E8)
+     rose        rgb(227, 180, 170) a wrong answer, recording (the 1858 stamps' paper)
+     verdigris   rgb(169, 195, 160) a right answer, the map's parks (the stamps' paper)
+     wax         rgb(140, 32, 28)   seals and secrets only; "warmer" (the prince's red wax)
    Type: Bodoni Moda Display (titles, place names), Bodoni Moda Poster (large figures), EB Garamond (what is read
    or narrated), Unity's sans (controls and short status lines). Sizes are at the 1080 x 1920 reference; the
    phone's panel is about 974 px wide. Spacing on an 8 px scale. */
 
 :root {
-    --paper: rgb(230, 223, 204);
-    --paper-deep: rgb(214, 205, 182);
-    --ink: rgb(34, 27, 22);
-    --ink-soft: rgba(34, 27, 22, 0.72);
-    --ink-rule: rgba(34, 27, 22, 0.28);
-    --prussian: rgb(30, 57, 102);
-    --prussian-pressed: rgb(20, 40, 74);
+    --paper: rgb(238, 235, 228);
+    --paper-deep: rgb(224, 219, 209);
+    --ink: rgb(55, 52, 53);
+    --ink-soft: rgba(55, 52, 53, 0.72);
+    --ink-rule: rgba(55, 52, 53, 0.28);
+    --ultramarine: rgb(5, 65, 100);
+    --ultramarine-pressed: rgb(3, 45, 70);
+    --silver: rgb(230, 231, 232);
     --rose: rgb(227, 180, 170);
     --verdigris: rgb(169, 195, 160);
     --wax: rgb(140, 32, 28);
@@ -64,6 +70,15 @@
     padding: 0 24px 24px 24px;
 }
 
+/* An invisible layer over the camera view, under the slip, that receives taps. */
+.tap-catcher {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+}
+
 /* An overlay's background: a child stretched by AppUI past the safe area (to the screen's edges). */
 .bleed {
     position: absolute;
@@ -74,7 +89,12 @@
 }
 
 .sheet-layer > .bleed {
-    background-color: rgba(34, 27, 22, 0.30);
+    background-color: rgba(55, 52, 53, 0.30);
+}
+
+/* The menu over the In Iasi guide: no tint, the compass stays in sight above it. */
+.sheet-layer--clear > .bleed {
+    background-color: rgba(55, 52, 53, 0);
 }
 
 .progress > .bleed,
@@ -83,7 +103,7 @@
 }
 
 .screen--dimmed > .bleed {
-    background-color: rgba(34, 27, 22, 0.50);
+    background-color: rgba(55, 52, 53, 0.50);
 }
 
 .is-hidden {
@@ -154,14 +174,14 @@
 
 /* The one main action of a screen: printed in the stamps' blue. */
 .btn--primary {
-    border-color: var(--prussian);
-    background-color: var(--prussian);
+    border-color: var(--ultramarine);
+    background-color: var(--ultramarine);
     color: var(--paper);
 }
 
 .btn--primary:active {
-    border-color: var(--prussian-pressed);
-    background-color: var(--prussian-pressed);
+    border-color: var(--ultramarine-pressed);
+    background-color: var(--ultramarine-pressed);
 }
 
 /* Smaller actions under the main one: text with a fine outline, in one row. */
@@ -185,21 +205,136 @@
     color: var(--paper);
 }
 
-/* A full-width option line (e.g. "Hidden by real objects: off"). */
-
-.btn--tool {
-    flex-grow: 1;
-    flex-basis: 0;
-    min-height: 104px;
-    margin: 0 6px;
-    padding: 8px 12px;
-    border-width: 2px;
-    font-size: 32px;
-    -unity-font-style: normal;
+/* Icon buttons (docs/Design.md, Icons): only where the icon alone is clear to everyone (the menu's lines, the
+   pencil, the keyboard, the speaker, back, close). The same box as a quiet button, square, the icon printed in
+   ink (IconGlyph); pressed, inked in. On a slip they sit to the right of the main button, in its row
+   (.slip-actions), so the slip keeps one row of buttons. */
+.slip-actions {
+    flex-direction: row;
+    align-items: stretch;
+    justify-content: flex-end;
 }
 
-.btn--symbol {
-    font-size: 48px;
+.slip-actions > .btn {
+    flex-grow: 1;
+    flex-basis: 0;
+    margin: 0;
+}
+
+.icon-button {
+    flex-shrink: 0;
+    width: 120px;
+    height: 120px;
+    margin: 0 0 0 16px;
+    padding: 26px;
+    border-width: 2px;
+    border-color: var(--ink);
+    border-radius: 8px;
+    background-color: var(--paper);
+    color: var(--ink);
+}
+
+.icon-button:active {
+    background-color: var(--ink);
+}
+
+.icon {
+    width: 64px;
+    height: 64px;
+    color: var(--ink); /* IconGlyph prints in this colour */
+}
+
+.icon-button:active .icon {
+    color: var(--paper);
+}
+
+/* Before the main button (Back on the map). */
+.icon-button--lead {
+    margin: 0 16px 0 0;
+}
+
+/* A page's way back at its top left, a roundel like the gear's at the top right. */
+.icon-button--corner {
+    position: absolute;
+    top: 8px;
+    left: 16px;
+    width: 88px;
+    height: 88px;
+    padding: 16px;
+    border-radius: 44px;
+}
+
+/* A card's close cross at its top right, unframed. */
+.icon-button--card {
+    position: absolute;
+    top: 24px;
+    right: 24px;
+    width: 88px;
+    height: 88px;
+    margin: 0;
+    padding: 16px;
+    border-width: 0;
+    background-color: rgba(0, 0, 0, 0);
+}
+
+/* A sheet's close cross at the right of its head, unframed like a card's. */
+.icon-button--head {
+    width: 88px;
+    height: 88px;
+    margin: 0 0 0 auto;
+    padding: 16px;
+    border-width: 0;
+    background-color: rgba(0, 0, 0, 0);
+}
+
+.icon-button--head .icon,
+.icon-button--map .icon,
+.icon-button--corner .icon,
+.icon-button--card .icon {
+    width: 52px;
+    height: 52px;
+}
+
+#card-who .card__title,
+.card__title--closable {
+    margin-right: 96px;
+}
+
+/* The voice switch beside a sheet's main button. */
+.icon-button--voice {
+    margin: 0 16px 0 0;
+}
+
+/* A voice switch that needs words ("Download the voice"): wider, the words instead of the icon. */
+.icon-button--words {
+    width: auto;
+    flex-basis: 34%;
+    padding: 8px 16px;
+    font-size: 32px;
+    -unity-text-align: middle-center;
+    white-space: normal;
+}
+
+/* A main button with an icon before its words (Hold to ask, Open the camera, Share the photo). */
+.btn--icon-text {
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+}
+
+.btn__icon {
+    flex-shrink: 0;
+    width: 48px;
+    height: 48px;
+    margin: 0 16px 0 0;
+}
+
+.btn__label {
+    flex-shrink: 1;
+    margin: 0;
+    padding: 0;
+    -unity-text-align: middle-left;
+    white-space: normal;
 }
 
 .quiet-row {
@@ -262,8 +397,15 @@
     transition-timing-function: ease-out;
 }
 
+.about__entries {
+    transition-property: opacity;
+    transition-duration: 260ms;
+    transition-timing-function: ease-out;
+}
+
 .titlepage__head.is-refreshing,
-.titlepage__entries.is-refreshing {
+.titlepage__entries.is-refreshing,
+.about__entries.is-refreshing {
     opacity: 0;
 }
 
@@ -281,6 +423,177 @@
 
 .setting__options {
     margin-top: 24px;
+}
+
+/* A setting with a switch (Voice, Usage data): its name and the switch on one line, what it does under them. */
+.setting__head {
+    flex-direction: row;
+    align-items: center;
+    margin-bottom: 12px;
+}
+
+.setting__head > .setting__name {
+    flex-grow: 1;
+    flex-shrink: 1;
+    margin: 0 24px 0 0;
+}
+
+/* A switch for a setting that is on or off: an ink-edged track with a round knob, as on the phone's own settings.
+   Off: paper track, ink knob at the left. On: ultramarine track, paper knob at the right. The button is the 88 px
+   touch target; the track (112 x 64) is drawn inside it. The knob slides when tapped (the answer to a tap). */
+.switch {
+    width: 136px;
+    height: 88px;
+    flex-shrink: 0;
+    margin: 0 -12px 0 0;
+    padding: 0;
+    border-width: 0;
+    border-radius: 0;
+    background-color: rgba(0, 0, 0, 0);
+    align-items: center;
+    justify-content: center;
+}
+
+.switch__track {
+    width: 112px;
+    height: 64px;
+    border-width: 3px;
+    border-color: var(--ink);
+    border-radius: 32px;
+    background-color: var(--paper);
+}
+
+.switch__knob {
+    position: absolute;
+    left: 6px;
+    top: 6px;
+    width: 46px;
+    height: 46px;
+    border-radius: 23px;
+    background-color: var(--ink);
+}
+
+/* Only right after a tap (AppUI.AnimateSwitch): set from code, a switch changes at once. */
+.switch--animate .switch__track {
+    transition-property: background-color, border-color;
+    transition-duration: 150ms;
+}
+
+.switch--animate .switch__knob {
+    transition-property: translate, background-color;
+    transition-duration: 150ms;
+    transition-timing-function: ease-out;
+}
+
+/* A switch that can't be used now (the phone can't do it, or the finale): faded, off. */
+.switch:disabled {
+    opacity: 0.4;
+}
+
+.switch:active .switch__track {
+    background-color: var(--paper-deep);
+}
+
+.switch--on .switch__track,
+.switch--on:active .switch__track {
+    border-color: var(--ultramarine);
+    background-color: var(--ultramarine);
+}
+
+.switch--on .switch__knob {
+    translate: 48px 0;
+    background-color: var(--paper);
+}
+
+/* The language list (the first page and Settings; rows built by AppUI.Language): one ink box like the options', a
+   ruled row per language: its flag in a thin ink frame, its name in Bodoni in its own language, and a round mark
+   at the right, inked in (a dot in the ring) for the language in use. Pressed: the row darkens like an option. */
+.language-list {
+    border-width: 2px;
+    border-color: var(--ink);
+    border-radius: 8px;
+}
+
+.language-option {
+    flex-direction: row;
+    align-items: center;
+    min-height: 112px;
+    margin: 0;
+    padding: 16px 28px 16px 24px;
+    border-width: 0;
+    border-radius: 6px;
+    background-color: rgba(0, 0, 0, 0);
+}
+
+.language-option--next {
+    border-top-width: 2px;
+    border-color: var(--ink-rule);
+    border-top-left-radius: 0;
+    border-top-right-radius: 0;
+}
+
+.language-option:active {
+    background-color: var(--paper-deep);
+}
+
+.language-option__flag {
+    width: 72px;
+    height: 48px;
+    flex-shrink: 0;
+    margin-right: 28px;
+    border-width: 2px;
+    border-color: var(--ink);
+}
+
+.language-option__name {
+    flex-grow: 1;
+    flex-shrink: 1;
+    margin: 0;
+    padding: 0;
+    -unity-font-definition: url("Fonts/BodoniModa-Display.ttf");
+    font-size: 46px;
+    color: var(--ink);
+    -unity-text-align: middle-left;
+    white-space: normal;
+}
+
+.language-option__mark {
+    width: 44px;
+    height: 44px;
+    flex-shrink: 0;
+    margin-left: 24px;
+    border-width: 3px;
+    border-color: var(--ink);
+    border-radius: 22px;
+    align-items: center;
+    justify-content: center;
+}
+
+.language-option__dot {
+    width: 20px;
+    height: 20px;
+    border-radius: 10px;
+    background-color: var(--ink);
+    opacity: 0;
+}
+
+.language-option--current .language-option__dot {
+    opacity: 1;
+}
+
+/* The first page: a line asking for the language over the list, and Continue under it. */
+.language__prompt {
+    margin: 0 0 24px 0;
+    padding: 0;
+    -unity-font-definition: url("Fonts/EBGaramond-Variable.ttf");
+    font-size: 40px;
+    color: var(--ink-soft);
+    -unity-text-align: middle-center;
+    white-space: normal;
+}
+
+.language__continue {
+    margin-top: 40px;
 }
 
 /* A choice between a few options, all shown side by side in one ink box; the current one is inked in, like the
@@ -330,36 +643,74 @@
     -unity-font-style: bold;
 }
 
-/* The play menu (a sheet): ruled rows like a contents page. A row that opens something is one button; a display
-   switch is its name, a line (what it is, or why it can't be used), then its options (.options). */
-.menu__list {
-    border-bottom-width: 2px;
-    border-color: var(--ink);
-}
-
-.menu__item {
+/* A row button: anything tapped in a list (the play menu's rows, settings entries that open a page). The rule:
+   what can be tapped has an edge and a pressed state; text that only informs has neither. An ink box like the
+   options' box, the name in Bodoni to the left; pressed, it is inked in like a chosen option. A row that opens a
+   page or a card carries a small engraved chevron at its right (.row-button--opens + a .chevron child). */
+.row-button {
     min-height: 104px;
-    margin: 0;
-    padding: 16px 8px;
-    border-width: 2px 0 0 0;
+    margin: 0 0 16px 0;
+    padding: 16px 24px;
+    border-width: 2px;
     border-color: var(--ink);
-    border-radius: 0;
+    border-radius: 8px;
     background-color: rgba(0, 0, 0, 0);
     -unity-font-definition: url("Fonts/BodoniModa-Display.ttf");
-    font-size: 48px;
+    font-size: 46px;
     color: var(--ink);
     -unity-text-align: middle-left;
     white-space: normal;
 }
 
-.menu__item:active {
-    background-color: var(--paper-deep);
+.row-button:active {
+    background-color: var(--ink);
+    color: var(--paper);
 }
 
-.menu__switch {
-    padding: 24px 8px 32px 8px;
-    border-top-width: 2px;
+.row-button--opens {
+    padding-right: 80px;
+}
+
+.row-button:disabled {
+    opacity: 0.4;
+}
+
+/* A row's words as a Label child (the About page's links): a Button measures its own text as if the chevron's
+   room were free, so a label that wraps to two lines would run out of its row. The Label measures the room it has
+   and inherits the row's type and colour (paper when pressed). */
+.row-button__label {
+    margin: 0;
+    padding: 0;
+    white-space: normal;
+}
+
+/* Two strokes of a square turned 45 degrees: a pointed tip to the right, in the row's ink. */
+.chevron {
+    position: absolute;
+    right: 36px;
+    top: 50%;
+    width: 22px;
+    height: 22px;
+    margin-top: -11px;
+    border-top-width: 4px;
+    border-right-width: 4px;
     border-color: var(--ink);
+    rotate: 45deg;
+}
+
+.row-button:active .chevron {
+    border-color: var(--paper);
+}
+
+/* The play menu (a sheet): row buttons and the display switches; a switch is its name, a line (what it does, or
+   why it can't be used), then its options (.options). "Leave this mode" stands apart under the list. */
+.menu__switch {
+    padding: 8px 0 32px 0;
+}
+
+.menu__leave {
+    margin-top: 8px;
+    margin-bottom: 0;
 }
 
 .menu__name {
@@ -380,16 +731,34 @@
     white-space: normal;
 }
 
-.menu__switch .options {
-    margin-top: 20px;
+/* A display switch's name and switch on one line (as on the settings page), its line under them. */
+.menu__head {
+    margin-bottom: 0;
+}
+
+/* Inside the menu's scroll view the switch stays within the list (no sideways scroll bar). */
+.menu__head > .switch {
+    margin-right: 0;
+}
+
+.menu__head > .menu__name {
+    flex-grow: 1;
+    flex-shrink: 1;
+    margin: 0 24px 0 0;
+}
+
+/* The see-through switch under its name on the Adjust slip's options page, at the column's left like the options. */
+.adjust-option > .switch {
+    margin: 0 0 0 -12px;
 }
 
 .options__option:disabled {
     opacity: 0.4;
 }
 
-/* The gear at the top right of the places and modes pages: opens the settings page. The glyph is 56 px in an
-   88 px touch target, in the page's top margin (above the title). */
+/* The gear: settings, at the top right of every screen (but the language page), over the camera view as over the
+   pages. A paper roundel with an ink edge, like a token, so it reads on the camera image, on paper and on the
+   identity band's ultramarine alike; the glyph is 52 px in the 88 px touch target. Pressed: inked in. */
 .gear-button {
     position: absolute;
     top: 8px;
@@ -398,23 +767,196 @@
     height: 88px;
     margin: 0;
     padding: 16px;
-    border-width: 0;
+    border-width: 2px;
+    border-color: var(--ink);
     border-radius: 44px;
-    background-color: rgba(0, 0, 0, 0);
+    background-color: var(--paper);
 }
 
 .gear-button:active {
-    background-color: var(--paper-deep);
+    background-color: var(--ink);
 }
 
 .gear {
-    width: 56px;
-    height: 56px;
+    width: 52px;
+    height: 52px;
+    color: var(--ink); /* GearGlyph prints in this colour */
+}
+
+.gear-button:active .gear {
+    color: var(--paper);
+}
+
+/* The university's identity band, at the top of its pages (places, settings, about), as on its letterhead (UAIC
+   visual identity manual, 2012): an ultramarine block over a silver band with the logo. It cancels the title
+   page's padding to reach the page's edges; AppUI grows the block up into the notch strip. The logo keeps the
+   manual's clear zone (40 % of the emblem's width, about 38 px here) inside the band's padding. */
+.identity {
+    margin: -96px -64px 40px -64px;
+}
+
+.identity__block {
+    height: 104px;
+    background-color: var(--ultramarine);
+}
+
+.identity__band {
+    align-items: center;
+    justify-content: center;
+    padding: 40px 64px 40px 64px;
+    background-color: var(--silver);
+    border-bottom-width: 2px;
+    border-color: var(--ink-rule);
+}
+
+.identity__logo {
+    width: 100%;
+    height: 104px;
+}
+
+.identity__name {
+    margin: 0;
+    padding: 0;
+    -unity-font-definition: url("Fonts/EBGaramond-Variable.ttf");
+    font-size: 40px;
+    color: var(--ink);
+    -unity-text-align: middle-center;
+    white-space: normal;
 }
 
 /* The settings page is paper to the screen's edges, over whatever screen it was opened from. */
 .settings > .bleed {
     background-color: var(--paper);
+}
+
+/* A settings entry that opens a page (About the app): the entry's ruled row holding one row button. */
+.setting--row {
+    padding-bottom: 24px;
+}
+
+.setting__row {
+    margin: 0;
+}
+
+/* The About page (About the app): a title page set like a book's last page. The band stays; the rest scrolls under
+   it. Each part is a ruled entry like a setting; the colophon closes it, centred. */
+.about__scroll {
+    flex-grow: 1;
+    flex-shrink: 1;
+    margin: 0 -64px;
+}
+
+.about__scroll .unity-scroll-view__content-container {
+    padding: 0 64px 48px 64px;
+}
+
+/* Scroll fades (AppUI.ScrollFade): paper fading out at the viewport's top / bottom edge while there is more to see
+   that way, a flat chevron pointing that way at the edge; hidden at the very top / bottom. */
+.scroll-fade {
+    position: absolute;
+    left: 0;
+    right: 0;
+    height: 260px;
+    align-items: center;
+    -unity-background-scale-mode: stretch-to-fill;
+    transition-property: opacity;
+    transition-duration: 200ms;
+}
+
+.scroll-fade--top {
+    top: 0;
+    justify-content: flex-start;
+}
+
+.scroll-fade--bottom {
+    bottom: 0;
+    justify-content: flex-end;
+}
+
+.scroll-fade__arrow {
+    width: 72px;
+    height: 72px;
+    margin: 4px 0;
+    color: var(--ink);
+}
+
+.scroll-fade--hidden {
+    opacity: 0;
+}
+
+.about__head {
+    margin-bottom: 40px;
+}
+
+.about__version {
+    margin: 12px 0 0 0;
+    padding: 0;
+    -unity-font-definition: url("Fonts/EBGaramond-Variable.ttf");
+    font-size: 34px;
+    color: var(--ink-soft);
+    -unity-text-align: middle-center;
+}
+
+.about__text {
+    margin-bottom: 20px;
+}
+
+/* The museum's logo, its own file on its own white ground (never redrawn), set into the page like a printed plate:
+   a thin ink-rule frame, the file's white as the plate. Hidden when the file is missing (the text names the
+   museum). */
+.about__plate {
+    align-self: flex-start;
+    width: 600px;
+    margin: 8px 0 28px 0;
+    padding: 0;
+    border-width: 2px;
+    border-color: var(--ink-rule);
+    background-color: rgb(255, 255, 255);
+}
+
+.about__logo {
+    width: 100%;
+    height: 142px;
+}
+
+/* Rows never shrink: a label that wraps to two lines grows its row (the scroll view would squeeze it). */
+.about__link {
+    flex-shrink: 0;
+    margin: 8px 0 16px 0;
+}
+
+/* The permission card's Google notice (the Geospatial API): its line, then Learn more as a row that opens a page. */
+.permission__learn {
+    margin: -8px 0 32px 0;
+}
+
+.about__colophon {
+    align-items: center;
+    padding: 16px 0 0 0;
+}
+
+.about__colophon .rule--centred {
+    width: 200px;
+    margin: 32px 0 28px 0;
+}
+
+.about__colophon .rule__thin {
+    margin-top: 0;
+}
+
+.about__colophon .rule__thick {
+    margin-top: 5px;
+}
+
+.about__colophon-text {
+    margin: 0;
+    padding: 0 24px;
+    -unity-font-definition: url("Fonts/EBGaramond-Variable.ttf");
+    -unity-font-style: italic;
+    font-size: 34px;
+    color: var(--ink-soft);
+    -unity-text-align: middle-center;
+    white-space: normal;
 }
 
 /* An entry of the title page's contents: a ruled row, its text left-aligned. */
@@ -484,20 +1026,18 @@
     margin: 16px 0 0 0;
     padding: 0;
     font-size: 30px;
-    color: var(--prussian);
+    color: var(--ultramarine);
     -unity-font-style: bold;
     -unity-text-align: upper-left;
     white-space: normal;
 }
 
-/* The suggested place (the nearest one not completed): rose paper, the colour of "where you are now" (as the
-   current stop in the register). */
+/* The suggested place (the nearest one not completed): a recommendation, not a state, so it is marked with the
+   main colour: a thick ultramarine bar down its left edge (with its ultramarine status line), on the page's paper. */
 .entry--suggested {
-    background-color: rgba(227, 180, 170, 0.55);
-}
-
-.entry--suggested:active {
-    background-color: var(--rose);
+    padding-left: 32px;
+    border-left-width: 10px;
+    border-left-color: var(--ultramarine);
 }
 
 /* A short line at the title page's foot (e.g. while the suggestion waits for the visitor's position). */
@@ -566,7 +1106,7 @@
 
 /* A piece or seal is in the aim: the line turns to the stamps' blue. */
 .hint--in-sight {
-    color: var(--prussian);
+    color: var(--ultramarine);
     -unity-font-style: bold;
 }
 
@@ -616,6 +1156,17 @@
     margin: 0 0 20px 0;
 }
 
+.ask__voice .icon-button {
+    width: 88px;
+    height: 88px;
+    padding: 16px;
+}
+
+.ask__voice .icon {
+    width: 52px;
+    height: 52px;
+}
+
 .ask__voice-note {
     flex-grow: 1;
     flex-shrink: 1;
@@ -627,25 +1178,35 @@
     white-space: normal;
 }
 
-.ask__voice-button {
-    flex-grow: 0;
-    flex-basis: auto;
-    margin: 0;
-    padding: 8px 28px;
-}
-
-/* Example questions: full-width quiet buttons, text to the left like a line of a list. */
+/* Example questions: paper slips with an ultramarine edge, the question in Garamond italic as if already asked;
+   pressed, the slip is filled with ultramarine. */
 .ask__chips {
     margin: 0 0 12px 0;
 }
 
 .ask__chip {
-    flex-grow: 0;
-    flex-basis: auto;
-    margin: 0 0 10px 0;
+    min-height: 88px;
+    margin: 0 0 12px 0;
     padding: 12px 24px;
+    border-width: 2px;
+    border-color: var(--ultramarine);
+    border-radius: 8px;
+    background-color: var(--paper);
+    -unity-font-definition: url("Fonts/EBGaramond-Variable.ttf");
+    -unity-font-style: italic;
+    font-size: 36px;
+    color: var(--ultramarine);
     -unity-text-align: middle-left;
     white-space: normal;
+}
+
+.ask__chip:active {
+    background-color: var(--ultramarine);
+    color: var(--paper);
+}
+
+.ask__chip:disabled {
+    opacity: 0.4;
 }
 
 /* Typing a question: the field, then Cancel and Ask him in fixed shares (1 : 2). */
@@ -712,85 +1273,398 @@
     color: var(--ink-soft);
 }
 
-/* Adjust: live values, tabs, tools. */
-.readout {
-    flex-direction: row;
-    margin-bottom: 24px;
-    padding-bottom: 16px;
-    border-width: 0 0 2px 0;
-    border-color: var(--ink-rule);
+/* Adjust (docs/Design.md, The Adjust slip): the fold strip across the top, then two pages, one shown at a time:
+   Options (the options gestures can't set, two to a line, each its name over all its options) and Fine controls; Place again, Done and the ? always stay. */
+.adjust-slip {
+    padding-top: 16px;
 }
 
-.readout__item {
-    flex-grow: 1;
-    flex-basis: 0;
+/* The fold strip: a quiet button across the slip with a wide, flat chevron (down folds the controls away, up
+   brings them back). */
+.adjust-fold {
+    flex-direction: row;
+    justify-content: center;
     align-items: center;
-}
-
-.readout__item--wide {
-    flex-grow: 2;
-}
-
-.readout__value {
-    margin: 0;
+    height: 88px;
+    margin: 0 0 24px 0;
     padding: 0;
-    /* Unity's sans, like the other controls: Bodoni's multiplication sign is a hairline at this size. */
-    font-size: 40px;
-    -unity-font-style: bold;
-    color: var(--ink);
-    -unity-text-align: middle-center;
-    white-space: normal;
-}
-
-.readout__label {
-    margin: 4px 0 0 0;
-    padding: 0;
-    font-size: 26px;
-    color: var(--ink-soft);
-    -unity-text-align: middle-center;
-}
-
-.tabs {
-    flex-direction: row;
-    margin-bottom: 20px;
     border-width: 2px;
     border-color: var(--ink);
     border-radius: 8px;
+    background-color: var(--paper);
+}
+
+.adjust-fold:active {
+    background-color: var(--ink);
+}
+
+.adjust-fold__icon {
+    width: 96px;
+    height: 96px;
+    color: var(--ink);
+}
+
+.adjust-fold:active .adjust-fold__icon {
+    color: var(--paper);
+}
+
+/* The two pages: two words like the fine controls' four, a size larger, the current one underlined. */
+.adjust-pages {
+    margin-bottom: 20px;
+}
+
+.tab.adjust-pages__tab {
+    font-size: 46px;
+}
+
+.adjust-page {
+    margin-bottom: 8px;
+}
+
+/* What is known about size, front and height, said as a caption. */
+.adjust-caption {
+    margin: 0 0 20px 0;
+    padding: 0;
+    -unity-font-definition: url("Fonts/EBGaramond-Variable.ttf");
+    font-size: 36px;
+    color: var(--ink);
+    white-space: normal;
+}
+
+.adjust-options {
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: space-between;
+}
+
+.adjust-option {
+    width: 48.5%;
+    margin-bottom: 24px;
+}
+
+.adjust-option__name {
+    margin: 0 0 8px 2px;
+    padding: 0;
+    -unity-font-definition: url("Fonts/EBGaramond-Variable.ttf");
+    font-size: 32px;
+    color: var(--ink);
+    white-space: normal;
+}
+
+.adjust-option .options__option {
+    padding: 8px;
+    font-size: 30px;
+}
+
+/* Place again (or Cancel, or Show controls) and Done share their row 1 : 2. */
+.adjust-actions > .adjust-actions__second {
+    flex-grow: 1;
+    margin-right: 16px;
+}
+
+.adjust-actions > .adjust-actions__main {
+    flex-grow: 2;
+}
+
+/* Fine controls: four words like a contents page's entries, the current one in Bodoni's heavier cut and underlined
+   with the thick-and-thin rule; then the instrument of that word (AdjustInstrument), drawn in ink on the paper, its
+   buttons laid over its marks or beside it. */
+.tabs {
+    flex-direction: row;
+    margin-bottom: 12px;
 }
 
 .tab {
     flex-grow: 1;
     flex-basis: 0;
     min-height: 88px;
-    margin: 0;
-    padding: 8px 4px;
+    margin: 0 8px;
+    padding: 8px 0 0 0;
     border-width: 0;
     border-radius: 0;
     background-color: rgba(0, 0, 0, 0);
-    color: var(--ink);
-    font-size: 32px;
-    -unity-text-align: middle-center;
+    -unity-font-definition: url("Fonts/BodoniModa-Display.ttf");
+    font-size: 40px;
+    color: var(--ink-soft);
+    -unity-text-align: upper-center;
     white-space: normal;
 }
 
+.tab:active {
+    color: var(--ink);
+}
+
 .tab--selected {
+    color: var(--ink);
+}
+
+.tab__rule {
+    display: none;
+    position: absolute;
+    left: 8px;
+    right: 8px;
+    bottom: 4px;
+}
+
+.tab--selected .tab__rule {
+    display: flex;
+}
+
+.instrument {
+    flex-direction: row;
+    justify-content: center;
+    align-items: center;
+    height: 420px;
+    margin-bottom: 12px;
+}
+
+.instrument--column {
+    flex-direction: column;
+    justify-content: center;
+    align-items: stretch;
+    height: 240px;
+}
+
+.instrument__drawing {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+}
+
+/* Every square icon button of the instruments is one size (user, 12 Dec 2026), the slips' icon buttons' size: the
+   arrows, the turns, minus and plus, up and down. Worded buttons (the size marks, On the ground) fit their words. */
+.icon-button.instrument__square {
+    width: 120px;
+    height: 120px;
+    margin: 0;
+    padding: 28px;
+}
+
+/* Move: four framed arrow buttons in a cross, the dial between them. */
+.instrument--move {
+    height: 520px;
+}
+
+.instrument__pad {
+    width: 510px;
+    height: 510px;
+}
+
+.instrument__dial {
+    position: absolute;
+    left: 120px;
+    top: 120px;
+    width: 270px;
+    height: 270px;
+}
+
+.icon-button.instrument__arrow {
+    position: absolute;
+}
+
+.instrument__arrow--away {
+    left: 195px;
+    top: 0;
+}
+
+.instrument__arrow--closer {
+    left: 195px;
+    bottom: 0;
+}
+
+.instrument__arrow--left {
+    left: 0;
+    top: 195px;
+}
+
+.instrument__arrow--right {
+    right: 0;
+    top: 195px;
+}
+
+/* Turn: the curved arrows either side of the ring and its letters; "Face south" (or the note) under it, clear of
+   the heading's arc. */
+.instrument--turn {
+    height: 480px;
+}
+
+.instrument__ring-row {
+    flex-direction: row;
+    justify-content: center;
+    align-items: center;
+}
+
+.instrument__ring {
+    width: 380px;
+    height: 380px;
+    margin: 0 16px;
+}
+
+.instrument__letter {
+    position: absolute;
+    width: 60px;
+    height: 48px;
+    margin: 0;
+    padding: 0;
+    -unity-font-definition: url("Fonts/BodoniModa-Display.ttf");
+    font-size: 36px;
+    color: var(--ink);
+    -unity-text-align: middle-center;
+}
+
+.instrument__letter--n {
+    left: 160px;
+    top: 0;
+}
+
+.instrument__letter--e {
+    right: 0;
+    top: 166px;
+}
+
+.instrument__letter--w {
+    left: 0;
+    top: 166px;
+}
+
+.instrument__under {
+    height: 88px;
+    margin-top: 12px;
+    justify-content: center;
+    align-items: center;
+}
+
+.btn--quiet.instrument__south {
+    flex-grow: 0;
+    min-height: 88px;
+    margin: 0;
+    padding: 4px 40px;
+    font-size: 32px;
+}
+
+.instrument__note {
+    margin: 0;
+    padding: 0;
+    -unity-font-definition: url("Fonts/EBGaramond-Variable.ttf");
+    -unity-font-style: italic;
+    font-size: 30px;
+    color: var(--ink-soft);
+    white-space: normal;
+}
+
+.instrument__note--ring {
+    -unity-text-align: middle-center;
+}
+
+/* Size: minus, the bar, plus; the marks to tap under the bar, set by code where their sizes fall. */
+.instrument__bar-row {
+    flex-direction: row;
+    align-items: center;
+    height: 120px;
+}
+
+.icon-button.instrument__end {
+    margin: 0;
+}
+
+.instrument__bar {
+    flex-grow: 1;
+    height: 120px;
+    margin: 0 16px;
+}
+
+.instrument__marks {
+    height: 88px;
+    margin: 12px 148px 0 148px;
+}
+
+.instrument__mark-label,
+.instrument__mark {
+    position: absolute;
+    top: 0;
+    min-width: 88px;
+    height: 88px;
+    margin: 0;
+    padding: 0 20px;
+    -unity-font-definition: url("Fonts/EBGaramond-Variable.ttf");
+    font-size: 34px;
+    -unity-text-align: middle-center;
+}
+
+.instrument__mark-label {
+    color: var(--ink-soft);
+}
+
+.instrument__mark {
+    border-width: 2px;
+    border-color: var(--ink);
+    border-radius: 8px;
+    background-color: var(--paper);
+    color: var(--ink);
+}
+
+.instrument__mark:active {
     background-color: var(--ink);
     color: var(--paper);
-    -unity-font-style: bold;
 }
 
-.tool {
+/* Height: the section and its ruler, the up / down steps in a column beside it. */
+.instrument--height {
+    height: 470px;
+}
+
+.instrument__height-row {
     flex-direction: row;
-    margin: 0 -6px 16px -6px;
+    align-items: center;
+    height: 300px;
 }
 
-.tool--column {
-    flex-direction: column;
+.instrument__section {
+    flex-grow: 1;
+    height: 300px;
 }
 
-.tool__row {
-    flex-direction: row;
-    margin-bottom: 12px;
+.instrument__note--line {
+    position: absolute;
+    left: 196px;
+}
+
+/* The ruler's heights beside its long ticks (AdjustInstrument), between the ruler and the drawing. */
+.instrument__tick {
+    position: absolute;
+    margin: 0;
+    padding: 0;
+    height: 32px;
+    -unity-font-definition: url("Fonts/EBGaramond-Variable.ttf");
+    -unity-font-style: italic;
+    font-size: 24px;
+    -unity-text-align: middle-left;
+    color: var(--ink-soft);
+    white-space: nowrap;
+}
+
+.instrument__column {
+    width: 160px;
+    margin-left: 24px;
+    align-items: center;
+    justify-content: center;
+}
+
+.icon-button.instrument__step {
+    margin: 0 0 12px 0;
+}
+
+/* What rests on the ground, under the ruler: the academy's options across the slip, or the bust's one button,
+   as wide as its words (an exception to the one-size squares: a worded button fits its words). */
+.btn--quiet.instrument__ground {
+    flex-grow: 0;
+    align-self: center;
+    min-height: 88px;
+    margin: 16px 0 0 0;
+    padding: 8px 40px;
+    font-size: 32px;
 }
 
 .scale-slider {
@@ -822,7 +1696,7 @@
     border-width: 4px;
     border-color: var(--ink);
     border-radius: 28px;
-    background-color: var(--prussian);
+    background-color: var(--ultramarine);
 }
 
 .scale-slider .unity-base-slider__dragger-border {
@@ -838,8 +1712,13 @@
     margin-bottom: 16px;
 }
 
+/* With the menu open under it (AppUI.Menu fits its height): its buttons are covered, so only the rest shows. */
+.guide--over-menu > .guide__foot {
+    display: none;
+}
+
 .guide__name {
-    margin: 0 0 16px 0;
+    margin: 0 96px 16px 0; /* clear of the gear */
     padding: 0;
     -unity-font-definition: url("Fonts/BodoniModa-Display.ttf");
     font-size: 64px;
@@ -854,6 +1733,29 @@
     font-size: 40px;
     color: var(--ink);
     white-space: normal;
+}
+
+/* The riddle's answer: the place's name, as a title. Before it is asked for, a button that fits its words. */
+.guide__answer {
+    margin: 0 0 16px 0;
+    padding: 0;
+    -unity-font-definition: url("Fonts/BodoniModa-Display.ttf");
+    font-size: 44px;
+    color: var(--ink);
+    white-space: normal;
+}
+
+.btn--quiet.guide__action {
+    flex-grow: 0;
+    flex-basis: auto;
+    align-self: flex-start;
+    margin: 0 0 16px 0;
+    padding: 8px 40px;
+}
+
+/* With the menu open over the guide only what helps to walk stays. */
+.guide--over-menu .guide__action {
+    display: none;
 }
 
 .guide__stage {
@@ -895,7 +1797,7 @@
 }
 
 .dial__big--colder {
-    color: var(--prussian);
+    color: var(--ultramarine);
 }
 
 .dial__small {
@@ -908,6 +1810,16 @@
     white-space: normal;
 }
 
+
+/* While walking there, far from the place: eyes up, the phone will say when it's close. */
+.guide__safety {
+    margin: 0 0 8px 0;
+    padding: 0;
+    font-size: 34px;
+    color: var(--ink);
+    -unity-text-align: middle-center;
+    white-space: normal;
+}
 
 .guide__accuracy {
     margin: 0 0 16px 0;
@@ -951,6 +1863,96 @@
     margin-bottom: 0;
 }
 
+/* How to place: the moving drawing (2 : 1), then the numbered steps. */
+.coach__drawing {
+    width: 100%;
+    aspect-ratio: 2;
+    margin: 0 0 24px 0;
+}
+
+.coach__step {
+    flex-direction: row;
+    align-items: flex-start;
+    margin: 0 0 20px 0;
+}
+
+.coach__number {
+    width: 56px;
+    flex-shrink: 0;
+    margin: 0;
+    padding: 0;
+    -unity-font-definition: url("Fonts/BodoniModa-Poster.ttf");
+    font-size: 48px;
+    -unity-text-align: upper-left;
+    color: var(--ultramarine);
+}
+
+.coach__text {
+    flex-grow: 1;
+    flex-shrink: 1;
+    margin: 4px 0 0 0;
+    padding: 0;
+    -unity-font-definition: url("Fonts/EBGaramond-Variable.ttf");
+    font-size: 38px;
+    color: var(--ink);
+    white-space: normal;
+}
+
+
+/* How to move it: each gesture drawn moving (10 : 13) beside its line; a quieter line about the fine controls. */
+.coach__gesture {
+    flex-direction: row;
+    align-items: center;
+    margin: 0 0 20px 0;
+}
+
+.coach__gesture-drawing {
+    flex-shrink: 0;
+    width: 150px;
+    height: 195px;
+    margin: 0 28px 0 0;
+}
+
+.coach__gesture > .coach__text {
+    margin: 0;
+}
+
+.coach__aside {
+    margin: 4px 0 8px 0;
+    padding: 0;
+    -unity-font-definition: url("Fonts/EBGaramond-Variable.ttf");
+    -unity-font-style: italic;
+    font-size: 34px;
+    color: var(--ink-soft);
+    white-space: normal;
+}
+
+/* How the map works: the map's key, each mark (as drawn on the map) in a fixed column beside its line. */
+.coach__key {
+    flex-direction: row;
+    align-items: center;
+    margin: 0 0 20px 0;
+}
+
+.coach__key-mark {
+    flex-shrink: 0;
+    width: 96px;
+    height: 96px;
+    margin: 0 28px 0 0;
+}
+
+.coach__key > .coach__text {
+    margin: 0;
+}
+
+/* The line above the key (moving the map): no mark of its own. */
+.coach__intro {
+    margin: 0 0 24px 0;
+}
+
+.coach__key--last {
+    margin-bottom: 0;
+}
 
 /* The story sheet and the quiz: a taller slip from the bottom. */
 .sheet-layer {
@@ -1020,22 +2022,23 @@
     white-space: normal;
 }
 
+/* What to do, under the story's text: not part of it, so quieter. */
+.sheet__aside {
+    margin: 20px 0 0 0;
+    padding: 0;
+    -unity-font-definition: url("Fonts/EBGaramond-Variable.ttf");
+    -unity-font-style: italic;
+    font-size: 36px;
+    color: var(--ink-soft);
+    white-space: normal;
+}
+
 .sheet__actions {
     flex-direction: row;
     align-items: center;
     padding-top: 20px;
     border-width: 2px 0 0 0;
     border-color: var(--ink-rule);
-}
-
-/* The voice button and the main button share the row in fixed shares (about 1 : 2), so a long label wraps
-   between its words instead of pushing the other button off the screen ("Urmatoarea intrebare" once ran
-   past the edge) or crushing it. */
-.btn--voice {
-    flex-grow: 0;
-    flex-shrink: 0;
-    flex-basis: 34%;
-    margin: 0 16px 0 0;
 }
 
 /* "1 of 2", "Question 1 of 3": a line of its own above the buttons, at the right. */
@@ -1112,7 +2115,7 @@
     padding: 0;
     -unity-font-definition: url("Fonts/BodoniModa-Poster.ttf");
     font-size: 56px;
-    color: var(--prussian);
+    color: var(--ultramarine);
     -unity-text-align: middle-center;
 }
 
@@ -1167,7 +2170,7 @@
     font-size: 300px;
     color: var(--paper);
     -unity-text-outline-width: 3px;
-    -unity-text-outline-color: rgb(34, 27, 22);
+    -unity-text-outline-color: rgb(55, 52, 53);
     -unity-text-align: middle-center;
     transition-property: opacity, translate;
     transition-duration: 600ms, 600ms;
@@ -1189,7 +2192,7 @@
 }
 
 .map__title {
-    margin: 0 0 12px 0;
+    margin: 0 96px 12px 0; /* clear of the gear */
     padding: 0;
     -unity-font-definition: url("Fonts/BodoniModa-Display.ttf");
     font-size: 56px;
@@ -1206,6 +2209,17 @@
     white-space: normal;
 }
 
+/* The written clue (after the first wrong try): the main colour marks it as the new thing to read. */
+.map__clue {
+    margin: 12px 0 0 0;
+    padding: 0;
+    -unity-font-definition: url("Fonts/EBGaramond-Variable.ttf");
+    -unity-font-style: italic;
+    font-size: 38px;
+    color: var(--ultramarine);
+    white-space: normal;
+}
+
 /* A plan's frame: a heavy outer line and a fine inner one. */
 .map__frame {
     flex-grow: 1;
@@ -1219,6 +2233,31 @@
     border-width: 1px;
     border-color: var(--ink);
     background-color: var(--paper);
+}
+
+/* Plus over minus at the plan's bottom right, roundels like the gear's. QuestMapView keeps names out of there. */
+.map__zoom {
+    position: absolute;
+    right: 24px;
+    bottom: 24px;
+}
+
+.icon-button--map {
+    width: 88px;
+    height: 88px;
+    margin: 12px 0 0 0;
+    padding: 16px;
+    border-radius: 44px;
+}
+
+/* No further: only the sign fades, so the plan never shows through the roundel. */
+.icon-button--map:disabled {
+    opacity: 1;
+    border-color: var(--ink-rule);
+}
+
+.icon-button--map:disabled .icon {
+    opacity: 0.35;
 }
 
 .map__scale {
@@ -1240,7 +2279,7 @@
     padding: 1px 6px;
     white-space: nowrap;
     color: var(--ink);
-    background-color: rgba(230, 223, 204, 0.88);
+    background-color: rgba(238, 235, 228, 0.88);
 }
 
 .map__name--street {
@@ -1284,13 +2323,13 @@
     margin: 0;
     padding: 0;
     font-size: 30px;
-    color: var(--prussian);
+    color: var(--ultramarine);
     -unity-font-style: bold;
 }
 
 /* Progress: a register page. */
 .progress {
-    padding: 72px 56px 24px 56px;
+    padding: 120px 56px 24px 56px;
 }
 
 .progress__head {
@@ -1322,7 +2361,7 @@
 
 .progress__stat--score {
     margin-top: 8px;
-    color: var(--prussian);
+    color: var(--ultramarine);
     -unity-font-style: bold;
 }
 
@@ -1352,8 +2391,11 @@
     border-color: var(--ink);
 }
 
+/* The current stop: marked like the suggested place, a thick ultramarine bar down its left edge. */
 .stop--current {
-    background-color: rgba(227, 180, 170, 0.55);
+    padding-left: 22px;
+    border-left-width: 10px;
+    border-left-color: var(--ultramarine);
 }
 
 .stop__number {
@@ -1372,7 +2414,7 @@
 }
 
 .stop--done .stop__number {
-    color: var(--prussian);
+    color: var(--ultramarine);
 }
 
 .stop__body {
@@ -1403,6 +2445,19 @@
     flex-grow: 0;
     flex-basis: auto;
     margin: 0 0 0 16px;
+}
+
+/* The register's footnote under its closing rule: how points and seals are earned. Italic Garamond like the About
+   colophon; the side padding keeps italic glyphs inside the scroll view, which clips. */
+.progress__note {
+    margin: 20px 0 8px 0;
+    padding: 0 10px;
+    -unity-font-definition: url("Fonts/EBGaramond-Variable.ttf");
+    -unity-font-style: italic;
+    font-size: 32px;
+    color: var(--ink-soft);
+    white-space: normal;
+    -unity-paragraph-spacing: 14px;
 }
 
 /* Developer overlay */

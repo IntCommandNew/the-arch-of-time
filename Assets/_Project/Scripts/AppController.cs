@@ -82,10 +82,14 @@ public class AppController : MonoBehaviour
     [SerializeField] bool askOpenInEditor = true;
 #pragma warning restore 0414
 
-    [Tooltip("See-through while adjusting, until the user switches it off (remembered for the session).")]
+    [Tooltip("See-through while adjusting, until the user switches it off (remembered for the session, for the " +
+             "academy and the bust separately).")]
     [SerializeField] bool seeThroughWhileAdjusting = true;
+    bool? seeThroughAcademy, seeThroughBust; // the user's choice per model (user, 14 Dec 2026: they were linked)
 
-    string pendingExploreHint;   // shown once on the explore / In Iasi screen (e.g. "Changes discarded")
+    bool SeeThroughWanted => (AskMode ? seeThroughBust : seeThroughAcademy) ?? seeThroughWhileAdjusting;
+
+    string pendingExploreHint;   // a text's key, shown once on the explore / In Iasi screen (e.g. "Changes discarded")
     float pendingHintUntil;
     bool editing;                // Adjusting came from "Edit" (not from a new placement): "Cancel" can undo it
     bool questInCamera;          // In Iasi: QuestFlow was started for this camera visit
@@ -108,6 +112,7 @@ public class AppController : MonoBehaviour
     float farSince = -1f;        // In Iasi, camera on: when the user went beyond the leave radius
 #pragma warning restore 0414
     const float WalkedAwaySeconds = 3f;
+    int usualSleepTimeout;       // the screen's, off the guide (read in Start)
     float walkedAwayNoteUntil;   // the guide says why the camera closed, for a moment
     const float WalkedAwayNoteSeconds = 6f;
 
@@ -121,7 +126,8 @@ public class AppController : MonoBehaviour
 
     // Ask Sturdza: what the slip shows (kept through Edit; cleared when the mode is chosen again).
     bool askTyping;
-    string askQuestion, askAnswer, askMessage;
+    string askQuestion, askAnswer;
+    string askMessage;           // a text's key (the words follow the language), as askVoiceNote
     // The example questions: the pool (ask.q1 ... ask.q8), the ones already asked, and what he offers after
     // "no information" (the server's suggestion).
     const int AskPoolSize = 8;
@@ -160,6 +166,7 @@ public class AppController : MonoBehaviour
 
     void OnEnable()
     {
+        UnityEngine.InputSystem.InputSystem.onEvent += OnInputEvent;
         // Subscribe in OnEnable: the gate may report its first status in its own Start.
         if (startupGate != null)
         {
@@ -179,6 +186,7 @@ public class AppController : MonoBehaviour
         if (pieces != null) pieces.Changed += RefreshPlayPanels;
         if (guide != null) guide.Changed += RefreshGuide;
         if (guide != null) guide.HeadingChanged += TurnGuideNeedle;
+        if (guide != null) guide.Reached += OnGuideReached;
         if (cityContent != null) cityContent.Changed += OnCityContentChanged;
         if (siteSuggester != null) siteSuggester.Changed += OnSuggestionChanged;
         if (quest != null)
@@ -191,6 +199,8 @@ public class AppController : MonoBehaviour
         if (ui != null)
         {
             ui.LanguageChosen += OnLanguageChosen;
+            ui.LanguageContinueClicked += OnLanguageContinue;
+            ui.DeveloperCompleteClicked += OnDeveloperComplete;
             ui.LanguageChanged += OnLanguageChanged;
             ui.SiteChosen += OnSiteChosen;
             ui.AllSitesClicked += OnAllSitesClicked;
@@ -209,6 +219,8 @@ public class AppController : MonoBehaviour
             ui.AskChipClicked += OnAskChipClicked;
             ui.AskCancelInputClicked += OnAskCancelInputClicked;
             ui.OpenCameraClicked += OnOpenCameraClicked;
+            ui.ShowAnswerClicked += OnShowAnswerClicked;
+            ui.OpenMapAppClicked += OnOpenMapAppClicked;
             ui.CityARRetryClicked += OnCityARRetryClicked;
             ui.CityARActionClicked += OnQuestActionClicked;
             ui.CityCollectClicked += OnCollectClicked;
@@ -216,10 +228,17 @@ public class AppController : MonoBehaviour
             ui.OpenSettingsClicked += OnOpenSettingsClicked;
             ui.CloseClicked += OnCloseClicked;
             ui.PlaceClicked += OnPlaceClicked;
+            ui.ScanViewTapped += OnScanViewTapped;
+            ui.CoachClosed += OnCoachClosed;
+            ui.HowToClicked += OnHowToClicked;
+            ui.GesturesCoachClosed += OnGesturesCoachClosed;
+            ui.AdjustHelpClicked += OnAdjustHelpClicked;
             ui.PlaceAgainClicked += OnPlaceAgainClicked;
             ui.AdjustCommandIssued += OnAdjustCommand;
             ui.DoneClicked += OnDoneClicked;
-            ui.SeeThroughClicked += OnSeeThroughClicked;
+            ui.SeeThroughChosen += OnSeeThroughChosen;
+            ui.AdjustFineSwitched += OnAdjustFineSwitched;
+            ui.AdjustHidden += OnAdjustHidden;
             ui.CancelEditClicked += OnCancelEditClicked;
             ui.EditClicked += OnEditClicked;
             ui.ExploreActionClicked += OnQuestActionClicked;
@@ -238,6 +257,7 @@ public class AppController : MonoBehaviour
 
     void OnDisable()
     {
+        UnityEngine.InputSystem.InputSystem.onEvent -= OnInputEvent;
         if (startupGate != null)
         {
             startupGate.StatusChanged -= OnGateStatusChanged;
@@ -256,6 +276,7 @@ public class AppController : MonoBehaviour
         if (pieces != null) pieces.Changed -= RefreshPlayPanels;
         if (guide != null) guide.Changed -= RefreshGuide;
         if (guide != null) guide.HeadingChanged -= TurnGuideNeedle;
+        if (guide != null) guide.Reached -= OnGuideReached;
         if (cityContent != null) cityContent.Changed -= OnCityContentChanged;
         if (siteSuggester != null) siteSuggester.Changed -= OnSuggestionChanged;
         if (quest != null)
@@ -268,6 +289,8 @@ public class AppController : MonoBehaviour
         if (ui != null)
         {
             ui.LanguageChosen -= OnLanguageChosen;
+            ui.LanguageContinueClicked -= OnLanguageContinue;
+            ui.DeveloperCompleteClicked -= OnDeveloperComplete;
             ui.LanguageChanged -= OnLanguageChanged;
             ui.SiteChosen -= OnSiteChosen;
             ui.AllSitesClicked -= OnAllSitesClicked;
@@ -286,6 +309,8 @@ public class AppController : MonoBehaviour
             ui.AskChipClicked -= OnAskChipClicked;
             ui.AskCancelInputClicked -= OnAskCancelInputClicked;
             ui.OpenCameraClicked -= OnOpenCameraClicked;
+            ui.ShowAnswerClicked -= OnShowAnswerClicked;
+            ui.OpenMapAppClicked -= OnOpenMapAppClicked;
             ui.CityARRetryClicked -= OnCityARRetryClicked;
             ui.CityARActionClicked -= OnQuestActionClicked;
             ui.CityCollectClicked -= OnCollectClicked;
@@ -293,10 +318,17 @@ public class AppController : MonoBehaviour
             ui.OpenSettingsClicked -= OnOpenSettingsClicked;
             ui.CloseClicked -= OnCloseClicked;
             ui.PlaceClicked -= OnPlaceClicked;
+            ui.ScanViewTapped -= OnScanViewTapped;
+            ui.CoachClosed -= OnCoachClosed;
+            ui.HowToClicked -= OnHowToClicked;
+            ui.GesturesCoachClosed -= OnGesturesCoachClosed;
+            ui.AdjustHelpClicked -= OnAdjustHelpClicked;
             ui.PlaceAgainClicked -= OnPlaceAgainClicked;
             ui.AdjustCommandIssued -= OnAdjustCommand;
             ui.DoneClicked -= OnDoneClicked;
-            ui.SeeThroughClicked -= OnSeeThroughClicked;
+            ui.SeeThroughChosen -= OnSeeThroughChosen;
+            ui.AdjustFineSwitched -= OnAdjustFineSwitched;
+            ui.AdjustHidden -= OnAdjustHidden;
             ui.CancelEditClicked -= OnCancelEditClicked;
             ui.EditClicked -= OnEditClicked;
             ui.ExploreActionClicked -= OnQuestActionClicked;
@@ -315,6 +347,7 @@ public class AppController : MonoBehaviour
 
     void Start()
     {
+        usualSleepTimeout = Screen.sleepTimeout;
         if (startupGate == null || placement == null || adjust == null || occlusion == null || pieces == null ||
             ui == null || quest == null || cityTargets == null || guide == null || cityContent == null)
         {
@@ -330,6 +363,22 @@ public class AppController : MonoBehaviour
 
     void Update()
     {
+        // "Tap the ring" after a tap beside it goes back to the usual line.
+        if (scanHintResetAt > 0f && Time.unscaledTime >= scanHintResetAt)
+        {
+            scanHintResetAt = -1f;
+            if (Current == State.Placing) ui.SetScanHint(Localization.Ui("scan.aim"));
+        }
+
+        UpdateScanTips();
+
+        // The phone's back button, caught in OnInputEvent.
+        if (backQueued)
+        {
+            backQueued = false;
+            OnBackPressed();
+        }
+
         // A spoken question stops by itself at its longest length, as if released.
         if (askRecorder != null && askRecorder.ReachedMax) OnAskHoldEnded();
 
@@ -341,20 +390,111 @@ public class AppController : MonoBehaviour
         }
     }
 
+    // Back button
+    bool backQueued, escapeDown;
+
+    /// <summary>
+    /// Android sends the back button as Escape. Read from the input events themselves: on Android the press and
+    /// the release can come in the same frame, so the key's state (wasPressedThisFrame) can miss it.
+    /// </summary>
+    void OnInputEvent(UnityEngine.InputSystem.LowLevel.InputEventPtr e, UnityEngine.InputSystem.InputDevice device)
+    {
+        if (!(device is UnityEngine.InputSystem.Keyboard keyboard)) return;
+        if (!e.IsA<UnityEngine.InputSystem.LowLevel.StateEvent>() &&
+            !e.IsA<UnityEngine.InputSystem.LowLevel.DeltaStateEvent>()) return;
+        if (!UnityEngine.InputSystem.InputControlExtensions.ReadValueFromEvent(keyboard.escapeKey, e, out float value))
+            return; // this event doesn't carry the Escape key
+        bool down = value > 0.5f;
+        if (down && !escapeDown) backQueued = true; // a new press (not the key held down)
+        escapeDown = down;
+    }
+
+    /// <summary>
+    /// The phone's back button: the top-most open layer closes first (AppUI presses its own back button), else
+    /// the screen goes back one logical step. A mode with something placed or a walk going asks before leaving.
+    /// </summary>
+    void OnBackPressed()
+    {
+        if (ui.PressBack())
+        {
+            Debug.Log($"[AppController] Back: a layer over {Current}.");
+            return;
+        }
+        Debug.Log($"[AppController] Back: {Current}.");
+        // SessionEnded is left out: "Close app" is the only way out.
+        switch (Current)
+        {
+            case State.ChoosingLanguage:
+            case State.ChoosingSite:
+                MoveAppToBack(); // a first page: like Android's own home screens, the app goes to the background
+                break;
+
+            case State.ChoosingMode:
+                OnAllSitesClicked();
+                break;
+
+            case State.Starting:
+            case State.Blocked:
+            case State.Scanning:
+            case State.Placing:
+                // Nothing is placed yet: back to the modes page without a question.
+                if (Mode == GameMode.InCity && !AskMode) guide.StopLocation();
+                placement.Clear();
+                EnterState(State.ChoosingMode);
+                break;
+
+            case State.Adjusting:
+                if (editing) OnCancelEditClicked();
+                else OnPlaceAgainClicked();
+                break;
+
+            case State.Guiding:
+            case State.CityCamera:
+            case State.Exploring:
+            case State.Asking:
+                OnLeaveModeClicked();
+                break;
+        }
+    }
+
+    /// Puts the app in the background as it is (it is not closed).
+    static void MoveAppToBack()
+    {
+#if UNITY_ANDROID && !UNITY_EDITOR
+        using (var player = new AndroidJavaClass("com.unity3d.player.UnityPlayer"))
+        using (var activity = player.GetStatic<AndroidJavaObject>("currentActivity"))
+            activity.Call<bool>("moveTaskToBack", true);
+#endif
+    }
+
     // Language
     /// The language screen (first launch) or the language line on the mode screen.
     void OnLanguageChosen(Language language)
     {
-        // The first page, or the settings page (over any screen: every screen redraws its texts).
-        if (Current == State.ChoosingLanguage)
-        {
-            Localization.Set(language);
-            EnterState(State.ChoosingSite);
-        }
-        else if (ui.IsSettingsOpen)
-        {
-            Localization.Set(language);
-        }
+        // The first page (its words follow at once; Continue goes on), or the settings page (over any screen:
+        // every screen redraws its texts).
+        if (Current == State.ChoosingLanguage || ui.IsSettingsOpen) Localization.Set(language);
+    }
+
+    /// The About page's developer entry (for testing): both modes completed perfectly, so Ask Sturdza opens; only
+    /// from the places or the modes page. The page under the settings shows it at once.
+    void OnDeveloperComplete()
+    {
+        if (!ui.DeveloperProgressAllowed) return; // never under a running quest
+        GameProgress.CompletePerfectly(GameMode.InCity);
+        GameProgress.CompletePerfectly(GameMode.Free);
+        Debug.Log("[AppController] Developer: both modes completed perfectly.");
+        if (Current == State.ChoosingMode) RefreshModeScreen();
+        else if (Current == State.ChoosingSite) RefreshSitesScreen();
+        ui.ShowDeveloperNote("about.devDone");
+    }
+
+    /// Continue on the first page: the language shown there (the phone's, if none was tapped) is kept.
+    void OnLanguageContinue()
+    {
+        if (Current != State.ChoosingLanguage) return;
+        Localization.Set(Localization.Current);
+        EnterState(State.ChoosingSite);
     }
 
     /// The static texts changed by themselves; the ones made here are made again.
@@ -365,10 +505,12 @@ public class AppController : MonoBehaviour
             case State.ChoosingSite: RefreshSitesScreen(); break;
             case State.ChoosingMode: RefreshModeScreen(); break;
             case State.Guiding: RefreshGuide(); break;
+            case State.Starting: ui.SetStartingDetail(startupGate.Detail); break;
+            case State.Blocked:
+            case State.SessionEnded: ShowBlocked(startupGate); break;
             case State.Scanning: ui.SetScanHint(Localization.Ui("scan.hint")); break;
             case State.Placing: ui.SetScanHint(Localization.Ui("scan.aim")); break;
             case State.Adjusting:
-                ui.SetAdjustHint(Localization.Ui("adjust.hint"));
                 RefreshAdjustPanel();
                 break;
             case State.Exploring:
@@ -440,6 +582,9 @@ public class AppController : MonoBehaviour
         _ => "academy",
     };
 
+    /// The places page says how far the suggested place is only within this many metres (50 km).
+    const double MaxSuggestionDistance = 50000;
+
     void RefreshSitesScreen()
     {
         Site suggestion = Site.Academy;
@@ -454,8 +599,9 @@ public class AppController : MonoBehaviour
             if (!open) status = Localization.Ui("site.inTheWorks");
             else if (suggested)
             {
+                // The distance only while it helps (within the city's reach): far away, just the suggestion (F27).
                 double metres = siteSuggester.DistanceTo(site);
-                status = double.IsNaN(metres)
+                status = double.IsNaN(metres) || metres > MaxSuggestionDistance
                     ? Localization.Ui("site.suggested")
                     : Localization.Ui("site.suggestedAway", GeoMath.FormatDistance(metres));
             }
@@ -545,14 +691,14 @@ public class AppController : MonoBehaviour
         StopAskVoice(); // he stops talking while the visitor speaks
         if (!askRecorder.EnsurePermission())
         {
-            askMessage = Localization.Ui(askRecorder.Permission == AskRecorder.PermissionState.Denied
-                ? "ask.micDenied" : "ask.allowMic");
+            askMessage = askRecorder.Permission == AskRecorder.PermissionState.Denied
+                ? "ask.micDenied" : "ask.allowMic";
             Analytics.Capture("ask_mic_needed", Analytics.Props("denied",
                 askRecorder.Permission == AskRecorder.PermissionState.Denied));
             RefreshAskPanel();
             return;
         }
-        if (!askRecorder.Begin()) askMessage = Localization.Ui("ask.failed");
+        if (!askRecorder.Begin()) askMessage = "ask.failed";
         RefreshAskPanel();
     }
 
@@ -565,7 +711,7 @@ public class AppController : MonoBehaviour
         if (wav == null)
         {
             Analytics.Capture("ask_too_short");
-            askMessage = Localization.Ui("ask.tooShort");
+            askMessage = "ask.tooShort";
             RefreshAskPanel();
             return;
         }
@@ -587,8 +733,8 @@ public class AppController : MonoBehaviour
     void OnMicPermissionChanged()
     {
         if (Current != State.Asking) return;
-        askMessage = Localization.Ui(askRecorder.Permission == AskRecorder.PermissionState.Granted
-            ? "ask.allowMicDone" : "ask.micDenied");
+        askMessage = askRecorder.Permission == AskRecorder.PermissionState.Granted
+            ? "ask.allowMicDone" : "ask.micDenied";
         RefreshAskPanel();
     }
 
@@ -606,7 +752,7 @@ public class AppController : MonoBehaviour
         if (question.Length == 0)
         {
             // Nothing typed, or only spaces: say so; the field stays open.
-            askMessage = Localization.Ui("ask.empty");
+            askMessage = "ask.empty";
             RefreshAskPanel();
             return;
         }
@@ -671,7 +817,7 @@ public class AppController : MonoBehaviour
             if (string.IsNullOrEmpty(understood))
             {
                 // Nothing was heard: no question to show, just say so.
-                askMessage = Localization.Ui("ask.notHeard");
+                askMessage = "ask.notHeard";
             }
             else
             {
@@ -681,7 +827,7 @@ public class AppController : MonoBehaviour
                 askAnswerHasVoice = reply.voice;
                 askSuggestion = reply.status == "no_information" ? reply.suggestion : null;
                 askVoiceAsked = false;
-                askVoiceNote = reply.voice ? null : Localization.Ui("ask.voiceNoLanguage");
+                askVoiceNote = reply.voice ? null : "ask.voiceNoLanguage";
                 if (askVoice != null) askVoice.Stop();
                 // His voice is fetched only while it is on (it costs ElevenLabs credits); off, it waits for on.
                 if (askAnswerHasVoice && VoiceOn) FetchAskVoice();
@@ -689,13 +835,13 @@ public class AppController : MonoBehaviour
         }
         else
         {
-            askMessage = Localization.Ui(outcome switch
+            askMessage = outcome switch
             {
                 AskClient.Outcome.NoConnection => "ask.noConnection",
                 AskClient.Outcome.Busy => "ask.busy",
                 AskClient.Outcome.NotSetUp => "ask.notSetUp",
                 _ => "ask.failed",
-            });
+            };
         }
         RefreshAskPanel();
     }
@@ -711,7 +857,7 @@ public class AppController : MonoBehaviour
         askClient.Speak(askAnswer, askAnswerLanguage, clip =>
         {
             if (Current != State.Asking || answer != askAnswer) return; // another answer meanwhile
-            if (clip == null) askVoiceNote = Localization.Ui("ask.voiceUnavailable");
+            if (clip == null) askVoiceNote = "ask.voiceUnavailable";
             else if (VoiceOn) askVoice.Play(clip);
             RefreshAskPanel();
         });
@@ -745,11 +891,11 @@ public class AppController : MonoBehaviour
         string hint = !setUp ? Localization.Ui("ask.notSetUp")
             : recording ? Localization.Ui("ask.listening")
             : waiting ? Localization.Ui("ask.thinking")
-            : askMessage ?? Localization.Ui(askTyping ? "ask.typing" : askQuestion != null ? "ask.again" : "ask.hint");
+            : Localization.Ui(askMessage ??
+                (askTyping ? "ask.typing" : askQuestion != null ? "ask.again" : "ask.hint"));
         ui.SetAskAnswer(askQuestion, askAnswer);
         ui.SetAskChips(AskChipQuestions());
-        ui.SetAskVoice(askQuestion != null, askVoiceNote,
-            Localization.Ui(VoiceOn ? "voice.turnOff" : "voice.turnOn"));
+        ui.SetAskVoice(askQuestion != null, askVoiceNote == null ? null : Localization.Ui(askVoiceNote), VoiceOn);
         ui.SetAskHint(hint);
         ui.SetAskInputVisible(askTyping && !waiting);
         ui.SetAskInputEnabled(hold: canSpeak && !waiting, type: setUp && !waiting && !recording);
@@ -797,7 +943,7 @@ public class AppController : MonoBehaviour
             // Nothing is taken: the slip's first line says why, for a moment.
             Debug.Log($"[PhotoCapture] The academy is not in view (covers {coverage:P0} of the screen): no photo.");
             Analytics.Capture("photo_not_in_view", Analytics.Props("coverage", Mathf.RoundToInt(coverage * 100f)));
-            pendingExploreHint = Localization.Ui("photo.turnToAcademy");
+            pendingExploreHint = "photo.turnToAcademy";
             pendingHintUntil = Time.unscaledTime + TurnToAcademySeconds;
             RefreshPlayPanels();
             return;
@@ -882,6 +1028,9 @@ public class AppController : MonoBehaviour
 
     void OnQuestStartedOver()
     {
+        // A fresh start: back to the camera. The menu (Progress, then Start over) would stay open under the greeting
+        // and the seal cards and show again when they close.
+        ui.CloseMenu();
         // In Iasi the quest starts again at the academy: back to the guide, which now leads there.
         if (Mode == GameMode.InCity && (Current == State.CityCamera || Current == State.Guiding))
             EnterState(State.Guiding);
@@ -909,9 +1058,30 @@ public class AppController : MonoBehaviour
         string title = AskMode ? "mode.ask.name" : Mode == GameMode.InCity ? "mode.city.name" : "mode.free.name";
         bool progress = Current == State.Guiding || Current == State.CityCamera || Current == State.Exploring;
         bool occlusionRow = Current == State.Exploring || Current == State.CityCamera;
-        // The guide has no camera to go back to.
-        string back = Current == State.Guiding ? "common.back" : "menu.backCamera";
-        ui.OpenMenu(Localization.Ui(title), progress, occlusionRow, Localization.Ui(back));
+        ui.OpenMenu(Localization.Ui(title), progress, occlusionRow);
+    }
+
+    void OnShowAnswerClicked()
+    {
+        quest.ShowRiddleAnswer();
+        RefreshGuide();
+    }
+
+    /// The guide gives no streets: the phone's own map app does, opened at the place.
+    void OnOpenMapAppClicked()
+    {
+        if (Current != State.Guiding || CurrentCityTarget == null) return;
+        quest.GetGuideTexts(out _, out _, out _, out _, out string label);
+        if (label == null) return;
+        bool opened = MapApp.Open(CurrentCityTarget.latitude, CurrentCityTarget.longitude, label);
+        if (opened)
+            Analytics.Capture("map_app_opened", Analytics.Props("stop", GameProgress.CurrentStop(GameMode.InCity)));
+    }
+
+    /// A short buzz near the place and one at it, so people can walk looking up (not with the camera open).
+    void OnGuideReached(CityGuide.Stage stage)
+    {
+        if (Current == State.Guiding) Handheld.Vibrate();
     }
 
     void OnOpenCameraClicked()
@@ -956,7 +1126,10 @@ public class AppController : MonoBehaviour
         }
         if (Current != State.Guiding || CurrentCityTarget == null) return;
         var target = CurrentCityTarget;
-        quest.GetGuideTexts(out string title, out string riddle);
+        quest.GetGuideTexts(out string title, out string riddle, out string answer, out bool canShowAnswer,
+            out string mapLabel);
+        bool arrived = guide.CurrentStage == CityGuide.Stage.Arrived;
+        ui.SetGuideAnswer(answer, canShowAnswer, mapLabel != null && !arrived);
         string stage, big, small, accuracy = "";
         int trend = 0;
         var look = GuideDial.Look.Far;
@@ -1002,7 +1175,7 @@ public class AppController : MonoBehaviour
         if (Time.unscaledTime < walkedAwayNoteUntil && guide.CurrentStage != CityGuide.Stage.Arrived)
             stage = Localization.Ui("guide.walkedAway");
         ui.SetGuide(title, riddle, stage, big, small, trend, accuracy, look, pointer, guide.RelativeAngle, north,
-            CanOpenCamera());
+            CanOpenCamera(), guide.CurrentStage == CityGuide.Stage.Far);
     }
 
     /// Every frame between the guide's refreshes: the needle and the cardinal points follow the phone (RefreshGuide
@@ -1066,20 +1239,28 @@ public class AppController : MonoBehaviour
     }
 
     // Startup gate
-    bool permissionLocationOnly;
+    bool permissionLocationOnly, permissionGoogleNotice;
     State permissionBackTo;
 
-    /// Starts the gate. When Android will ask for something, a card first says why (and "Back" leaves).
+    /// Google's Geospatial notice (sensor data) was shown once, before the first camera view (ARCore privacy rules).
+    const string GoogleNoticeSeenKey = "notice.arcore.seen";
+
+    /// Starts the gate. When Android will ask for something, a card first says why (and "Back" leaves); the first
+    /// time the camera view starts, the same card also carries Google's notice, even when Android asks nothing.
     void BeginGate(bool locationOnly, State backTo)
     {
-        if (!startupGate.NeedsPermissionAsk(!locationOnly))
+        bool asks = startupGate.NeedsPermissionAsk(!locationOnly);
+        bool googleNotice = !locationOnly && PlayerPrefs.GetInt(GoogleNoticeSeenKey, 0) == 0;
+        if (!asks && !googleNotice)
         {
             StartGate(locationOnly);
             return;
         }
         permissionLocationOnly = locationOnly;
+        permissionGoogleNotice = googleNotice;
         permissionBackTo = backTo;
-        ui.ShowPermissionCard(Localization.Ui(locationOnly ? "permission.textLocation" : "permission.textBoth"));
+        string why = asks ? Localization.Ui(locationOnly ? "permission.textLocation" : "permission.textBoth") : null;
+        ui.ShowPermissionCard(why, googleNotice);
     }
 
     void StartGate(bool locationOnly)
@@ -1091,6 +1272,12 @@ public class AppController : MonoBehaviour
     void OnPermissionContinue()
     {
         ui.HidePermissionCard();
+        if (permissionGoogleNotice)
+        {
+            PlayerPrefs.SetInt(GoogleNoticeSeenKey, 1);
+            PlayerPrefs.Save();
+            permissionGoogleNotice = false;
+        }
         if (Current == State.Starting) StartGate(permissionLocationOnly);
     }
 
@@ -1102,6 +1289,10 @@ public class AppController : MonoBehaviour
         EnterState(permissionBackTo);
     }
 
+    /// Why AR can't run (or stopped), with the buttons that apply.
+    void ShowBlocked(ARStartupGate gate) => ui.SetBlocked(gate.BlockedTitle, gate.BlockedMessage,
+        gate.CanRetry, gate.CanOpenSettings, gate.CanClose);
+
     void OnGateStatusChanged(ARStartupGate gate)
     {
         switch (gate.CurrentStatus)
@@ -1112,8 +1303,7 @@ public class AppController : MonoBehaviour
                 break;
 
             case ARStartupGate.Status.Blocked:
-                ui.SetBlocked(gate.BlockedTitle, gate.BlockedMessage,
-                    gate.CanRetry, gate.CanOpenSettings, gate.CanClose);
+                ShowBlocked(gate);
                 if (Current == State.Starting || Current == State.Blocked) EnterState(State.Blocked);
                 break;
 
@@ -1130,8 +1320,7 @@ public class AppController : MonoBehaviour
                 break;
 
             case ARStartupGate.Status.PermissionsLost:
-                ui.SetBlocked(gate.BlockedTitle, gate.BlockedMessage,
-                    showRetry: false, showSettings: false, showClose: true);
+                ShowBlocked(gate);
                 EnterState(State.SessionEnded);
                 break;
         }
@@ -1170,6 +1359,87 @@ public class AppController : MonoBehaviour
         placement.Place();
     }
 
+    /// A tap on the camera view while scanning: on the ring it places the model there (as "Place here"); elsewhere
+    /// the slip says to tap the ring, for a moment (nothing is placed somewhere unexpected).
+    void OnScanViewTapped(Vector2 screenPoint)
+    {
+        if (Current != State.Placing || placement.IsPlacing) return;
+        if (placement.IsOnReticle(screenPoint))
+        {
+            Analytics.Capture("ring_tapped");
+            OnPlaceClicked();
+            return;
+        }
+        ui.SetScanHint(Localization.Ui("scan.tapRing"));
+        scanHintResetAt = Time.unscaledTime + ScanHintSeconds;
+    }
+
+    float scanHintResetAt = -1f;
+    const float ScanHintSeconds = 3f;
+
+    // How to place (the coach card) and the tips while no ground is found
+    const string CoachSeenKey = "coach.scan.seen";
+    const float TipAfterSeconds = 10f; // no ground for this long: the slip's line gives a tip
+    const float TipSeconds = 6f;       // each tip, in turn
+    static readonly string[] ScanTips = { "scan.tip1", "scan.tip2", "scan.tip3" };
+    float scanningSince = -1f;
+    int scanTip = -1;
+
+    /// The card, titled for what is placed; shown by itself only the first time.
+    void ShowCoach(string from)
+    {
+        ui.ShowCoach(Localization.Ui(AskMode ? "coach.titleBust" : "coach.titleAcademy"), AskMode);
+        Analytics.Capture("coach_shown", Analytics.Props("from", from));
+    }
+
+    void OnCoachClosed()
+    {
+        PlayerPrefs.SetInt(CoachSeenKey, 1);
+        PlayerPrefs.Save();
+        scanningSince = Time.unscaledTime; // the tips count from here
+        Analytics.Capture("coach_closed");
+    }
+
+    void OnHowToClicked()
+    {
+        if (Current != State.Scanning && Current != State.Placing) return;
+        ShowCoach("help");
+    }
+
+    // How to move it (the gestures card): by itself the first time anything is adjusted, then from the ?.
+    const string GesturesCoachSeenKey = "coach.gestures.seen";
+
+    void ShowGesturesCoach(string from)
+    {
+        ui.ShowGesturesCoach(AskMode);
+        Analytics.Capture("gestures_coach_shown", Analytics.Props("from", from));
+    }
+
+    void OnGesturesCoachClosed()
+    {
+        PlayerPrefs.SetInt(GesturesCoachSeenKey, 1);
+        PlayerPrefs.Save();
+        Analytics.Capture("gestures_coach_closed");
+    }
+
+    void OnAdjustHelpClicked()
+    {
+        if (Current != State.Adjusting) return;
+        ShowGesturesCoach("help");
+    }
+
+    /// While scanning without ground, after a while: one tip at a time on the slip's line.
+    void UpdateScanTips()
+    {
+        if (Current != State.Scanning || ui.IsCoachOpen || scanningSince < 0f) return;
+        float waited = Time.unscaledTime - scanningSince - TipAfterSeconds;
+        if (waited < 0f) return;
+        int tip = (int)(waited / TipSeconds) % ScanTips.Length;
+        if (tip == scanTip) return;
+        scanTip = tip;
+        ui.SetScanHint(Localization.Ui(ScanTips[tip]));
+    }
+
     void OnPlaced()
     {
         if (Current == State.Placing || Current == State.Scanning) EnterState(State.Adjusting);
@@ -1205,30 +1475,32 @@ public class AppController : MonoBehaviour
             case AdjustCommand.Rotate: adjust.Rotate(value); break;
             case AdjustCommand.FaceSouth: adjust.FaceSouth(); break;
             case AdjustCommand.Scale: adjust.SetScale(value); break;
+            case AdjustCommand.ScaleStep: adjust.SetScale(adjust.Scale * Mathf.Pow(ScaleStepFactor, value)); break;
             case AdjustCommand.DefaultSize: adjust.ApplyDefaultSize(); break;
             case AdjustCommand.MaxSize: adjust.ApplyMaxSize(); break;
-            case AdjustCommand.TogglePlatform: adjust.SetPlatformVisible(!adjust.PlatformVisible); break;
+            case AdjustCommand.ShowPlatform: adjust.SetPlatformVisible(true); break;
+            case AdjustCommand.HidePlatform: adjust.SetPlatformVisible(false); break;
             case AdjustCommand.Lower: adjust.ChangeHeight(-1f); break;
             case AdjustCommand.Raise: adjust.ChangeHeight(1f); break;
-            case AdjustCommand.StreetLevel: adjust.PutStreetLevelOnGround(); break;
-            case AdjustCommand.BaseOnGround: adjust.PutBaseOnGround(); break;
+            case AdjustCommand.OnGround: adjust.PutOnGround(); break;
         }
     }
 
-    void OnSeeThroughClicked()
+    void OnSeeThroughChosen(bool on)
     {
-        if (Current != State.Adjusting) return;
-        seeThroughWhileAdjusting = !seeThroughWhileAdjusting;
-        Analytics.Capture("see_through_switched", Analytics.Props("on", seeThroughWhileAdjusting));
+        if (Current != State.Adjusting || on == SeeThroughWanted) return;
+        if (AskMode) seeThroughBust = on;
+        else seeThroughAcademy = on;
+        Analytics.Capture("see_through_switched", Analytics.Props("on", on));
         ApplySeeThrough();
     }
 
-    /// See-through only while adjusting, and only if the user wants it.
+    /// See-through only while adjusting, and only if the user wants it for this model.
     void ApplySeeThrough()
     {
-        bool on = Current == State.Adjusting && seeThroughWhileAdjusting;
-        if (modelFade != null) modelFade.SetSeeThrough(on);
-        ui.SetSeeThroughOn(seeThroughWhileAdjusting);
+        bool wanted = SeeThroughWanted;
+        if (modelFade != null) modelFade.SetSeeThrough(Current == State.Adjusting && wanted);
+        ui.SetSeeThroughOn(wanted);
     }
 
     void OnDoneClicked()
@@ -1256,28 +1528,88 @@ public class AppController : MonoBehaviour
             EnterState(State.Asking);
             return;
         }
-        pendingExploreHint = Localization.Ui("adjust.discarded");
+        pendingExploreHint = "adjust.discarded";
         pendingHintUntil = Time.unscaledTime + PendingHintSeconds;
         EnterState(State.Exploring);
     }
 
-    /// Updates the readout, slider and buttons from the model's current state.
+    /// The size's plus / minus: 2 % per step, so a held press grows it smoothly (about x1.4 a second).
+    const float ScaleStepFactor = 1.02f;
+
+    void OnAdjustFineSwitched(bool on) => Analytics.Capture("adjust_fine_switched", Analytics.Props("on", on));
+
+    void OnAdjustHidden() => Analytics.Capture("adjust_hidden");
+
+    /// Updates the adjust slip (caption, options, slider) from the model's current state.
     void RefreshAdjustPanel()
     {
         if (Current != State.Adjusting) return;
-        string size = TextSymbols.Times + adjust.Scale.ToString(adjust.Scale >= 10f ? "0" : "0.0#");
-        string front = adjust.TryGetFrontBearing(out float bearing, out float accuracy)
-            ? $"{bearing:0}{TextSymbols.Degree} {GeoMath.CompassPoint(bearing)} " +
-              $"{TextSymbols.PlusMinus}{accuracy:0}{TextSymbols.Degree}"
-            : Localization.Ui("adjust.noHeading");
-        string height = $"{adjust.Height:+0.00;-0.00;0.00} m";
-        ui.SetAdjustReadout(size, front, height);
-        ui.SetScaleValue(adjust.Scale);
-        ui.SetFaceSouthEnabled(adjust.CanFaceSouth);
-        string platformKey = AskMode
-            ? adjust.PlatformVisible ? "adjust.hidePedestal" : "adjust.showPedestal"
-            : adjust.PlatformVisible ? "adjust.hideBase" : "adjust.showBase";
-        ui.SetPlatformButtonText(Localization.Ui(platformKey));
+        bool hasBearing = adjust.TryGetFrontBearing(out float bearing, out float accuracy);
+        ui.SetAdjustState(new AppUI.AdjustReading
+        {
+            Caption = AdjustCaption(),
+            BaseVisible = adjust.PlatformVisible,
+            HasBearing = hasBearing,
+            Bearing = bearing,
+            BearingAccuracy = accuracy,
+            FrontInView = adjust.FrontInView,
+            Scale = adjust.Scale,
+            Height = adjust.Height,
+            BlockHeight = adjust.BlockHeight,
+        });
+    }
+
+    /// <summary>
+    /// The fine controls' caption, one sentence of what is known: "Twice its usual size, front towards the south,
+    /// street level on the ground." The front is left out while the heading is unknown.
+    /// </summary>
+    string AdjustCaption()
+    {
+        var parts = new System.Collections.Generic.List<string>();
+        float scale = adjust.Scale;
+        if (Mathf.Abs(scale - adjust.DefaultScale) < 0.005f)
+            parts.Add(Localization.Ui(AskMode ? "adjust.cap.lifeSize" : "adjust.cap.usualSize"));
+        else
+            parts.Add(Localization.Ui(AskMode ? "adjust.cap.sizeOfLife" : "adjust.cap.size",
+                LocalNumber(scale / adjust.DefaultScale, scale / adjust.DefaultScale >= 10f ? "0" : "0.##")));
+        if (adjust.TryGetFrontBearing(out float bearing, out _))
+            parts.Add(Localization.Ui(AskMode ? "adjust.cap.faces" : "adjust.cap.front",
+                GeoMath.CompassName(bearing)));
+        parts.Add(HeightPhrase());
+        string text = string.Join(", ", parts) + ".";
+        return char.ToUpper(text[0]) + text.Substring(1);
+    }
+
+    /// Where the model stands: "street level on the ground", "base 20 cm above the ground", ...
+    string HeightPhrase()
+    {
+        if (AskMode)
+        {
+            // Measured from what is lowest in sight: the pedestal, or the bust himself when it is hidden.
+            if (adjust.FootOnGround) return Localization.Ui("adjust.cap.onGround");
+            return Localization.Ui(adjust.FootHeight > 0f ? "adjust.cap.above" : "adjust.cap.below",
+                Length(adjust.FootHeight));
+        }
+        if (adjust.StreetOnGround) return Localization.Ui("adjust.cap.streetOnGround");
+        if (adjust.BaseOnGround) return Localization.Ui("adjust.cap.baseOnGround");
+        // Measured from what is lowest in sight: the base, or the street when the base is hidden.
+        bool street = !adjust.PlatformVisible;
+        float height = street ? adjust.StreetHeight : adjust.Height;
+        string key = (street ? "adjust.cap.street" : "adjust.cap.base") + (height > 0f ? "Above" : "Below");
+        return Localization.Ui(key, Length(height));
+    }
+
+    /// "20 cm", "1.25 m" (with a decimal comma in Romanian).
+    static string Length(float metres)
+    {
+        float m = Mathf.Abs(metres);
+        return m < 1f ? $"{Mathf.Max(1, Mathf.RoundToInt(m * 100f))} cm" : LocalNumber(m, "0.##") + " m";
+    }
+
+    static string LocalNumber(float value, string format)
+    {
+        string text = value.ToString(format, System.Globalization.CultureInfo.InvariantCulture);
+        return Localization.Current == Language.Romanian ? text.Replace('.', ',') : text;
     }
 
     // Exploring and the in-city camera: the quest's panel
@@ -1318,7 +1650,7 @@ public class AppController : MonoBehaviour
         string hint = ItemHint(out bool inSight);
         quest.GetObjective(out string questHint, out string action);
         if (hint == null) hint = questHint;
-        if (pendingExploreHint != null) hint = pendingExploreHint;
+        if (pendingExploreHint != null) hint = Localization.Ui(pendingExploreHint);
         ui.SetPieces(i => GameProgress.IsCollected(Mode, i),
             Localization.Ui("explore.count", pieces.Collected, pieces.Total), hint, inSight,
             showCollect: pieces.HasPiece || pieces.IsSpawning, canCollect: pieces.IsAimed, action: action);
@@ -1360,7 +1692,7 @@ public class AppController : MonoBehaviour
                 showCollect = pieces.HasPiece || pieces.IsSpawning;
                 quest.GetObjective(out string questHint, out action);
                 if (hint == null) hint = questHint ?? (piece ? null : Localization.Ui("cityar.academyHere"));
-                if (pendingExploreHint != null) hint = pendingExploreHint;
+                if (pendingExploreHint != null) hint = Localization.Ui(pendingExploreHint);
                 break;
         }
         ui.SetCityAR(hint, inSight, showCollect, pieces.IsAimed, showRetry, action);
@@ -1392,7 +1724,8 @@ public class AppController : MonoBehaviour
     {
         bool unsupported = occlusion.Support == UnityEngine.XR.ARSubsystems.Supported.Unsupported;
         string name = occlusion.CityMode ? "menu.occlusionCity" : "menu.occlusion";
-        ui.SetOcclusionSwitch(Localization.Ui(name), occlusion.IsOn, available: !unsupported);
+        string note = unsupported ? "menu.unavailable" : name + "Text";
+        ui.SetOcclusionSwitch(Localization.Ui(name), Localization.Ui(note), occlusion.IsOn, available: !unsupported);
     }
 
     void OnOcclusionChosen(bool on)
@@ -1456,6 +1789,9 @@ public class AppController : MonoBehaviour
         // The guide also runs with the camera on, to notice the user walking away.
         if (next != State.Guiding && next != State.CityCamera) guide.End();
         farSince = -1f;
+        // On the guide the screen stays on: people walk without touching it, and a sleeping phone can't buzz.
+        Screen.sleepTimeout = next == State.Guiding ? SleepTimeout.NeverSleep : usualSleepTimeout;
+
         // The camera is off on the guide (the session is paused, if it runs).
         if (next == State.Guiding) startupGate.SetARPaused(true);
         else if (next == State.Scanning || next == State.CityCamera) startupGate.SetARPaused(false);
@@ -1463,6 +1799,8 @@ public class AppController : MonoBehaviour
         if (archModel != null) archModel.SetOutlineVisible(next == State.Adjusting);
         ApplySeeThrough();
         ui.SetLeaveConfirmVisible(false);
+        if (next != State.Scanning && next != State.Placing) ui.HideCoach();
+        if (next != State.Adjusting) ui.HideGesturesCoach();
         ui.SetAnalyticsConfirmVisible(next == State.ChoosingSite && !Analytics.ConsentAsked);
         if (previous == State.ChoosingSite && next != State.ChoosingSite && siteSuggester != null) siteSuggester.End();
         ui.HideProgress();
@@ -1528,6 +1866,9 @@ public class AppController : MonoBehaviour
                 ui.SetScanHint(Localization.Ui("scan.hint"));
                 ui.SetPlaceEnabled(false);
                 ui.ShowScreen(AppScreen.Scan);
+                scanningSince = Time.unscaledTime;
+                scanTip = -1;
+                if (previous != State.Placing && PlayerPrefs.GetInt(CoachSeenKey, 0) == 0) ShowCoach("first");
                 break;
 
             case State.Placing:
@@ -1540,12 +1881,11 @@ public class AppController : MonoBehaviour
                 adjustCommands = 0;
                 placement.EndSearch();
                 placement.SetPlanesVisible(false); // the model is easier to see without them
-                ui.SetAdjustHint(Localization.Ui("adjust.hint"));
-                ui.SetAdjustEditing(editing);
+                ui.PrepareAdjust(AskMode, editing);
                 ui.SetScaleRange(adjust.MinScale, adjust.MaxScale); // the bust has its own sizes
-                ui.SetAdjustForBust(AskMode);
                 ui.ShowScreen(AppScreen.Adjust);
                 adjust.Begin(); // raises Changed -> RefreshAdjustPanel
+                if (PlayerPrefs.GetInt(GesturesCoachSeenKey, 0) == 0) ShowGesturesCoach("first");
                 break;
 
             case State.Exploring:

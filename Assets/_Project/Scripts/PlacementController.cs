@@ -192,6 +192,27 @@ public class PlacementController : MonoBehaviour
         anchorWatched = true;
     }
 
+    /// <summary>
+    /// True if a tap at <paramref name="screenPoint"/> (pixels, origin bottom left) lands on the ring: its ray meets
+    /// the ring's plane within the ring (with a margin), or, for a ring small on screen, near its centre.
+    /// </summary>
+    public bool IsOnReticle(Vector2 screenPoint)
+    {
+        if (!IsSearching || !HasGround || reticle == null || !reticle.IsVisible || arCamera == null) return false;
+        Transform ring = reticle.transform;
+        Vector3 centre = ring.position;
+        Ray ray = arCamera.ScreenPointToRay(screenPoint);
+        if (new Plane(ring.up, centre).Raycast(ray, out float distance) &&
+            Vector3.Distance(ray.GetPoint(distance), centre) <= reticle.OuterRadius * RingTapMargin)
+            return true;
+        Vector3 onScreen = arCamera.WorldToScreenPoint(centre);
+        float minPixels = RingTapMinScreen * Mathf.Min(Screen.width, Screen.height);
+        return onScreen.z > 0f && Vector2.Distance(screenPoint, onScreen) <= minPixels;
+    }
+
+    const float RingTapMargin = 1.3f;     // the ring's radius x this counts as on the ring
+    const float RingTapMinScreen = 0.12f; // a ring far away: within this share of the screen's width of its centre
+
     /// <summary>Shows or hides the detected planes (they stay detected).</summary>
     public void SetPlanesVisible(bool visible)
     {

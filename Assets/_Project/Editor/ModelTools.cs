@@ -338,7 +338,8 @@ public static class ModelTools
     /// shape keys ("Jaw_Open=1,Blink_L=0.5"). PreviewRenderUtility doesn't skin meshes, so each skinned mesh is
     /// baked and drawn. focus "head" frames the face, anything else the whole bust; yaw 0 looks at his front.
     public static string RenderSturdza(string clip, float time, string shapes, float yaw, float pitch, string png,
-                                       string focus = "head", int size = 900)
+                                       string focus = "head", int size = 900, float boost = 1f, float turnX = 0f,
+                                       float turnY = 0f)
     {
         var preview = new PreviewRenderUtility();
         var baked = new List<Mesh>();
@@ -348,6 +349,14 @@ public static class ModelTools
             var go = preview.InstantiatePrefabInScene(
                 AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Project/Models/Sturdza/Sturdza.prefab"));
             var animator = go.GetComponentInChildren<Animator>(true);
+            Transform neckBone = null, headBone = null;
+            foreach (var t in go.GetComponentsInChildren<Transform>(true))
+            {
+                if (t.name == "Neck") neckBone = t;
+                if (t.name == "Head") headBone = t;
+            }
+            var neckRest = neckBone.localRotation;
+            var headRest = headBone.localRotation;
             if (!string.IsNullOrEmpty(clip))
             {
                 AnimationClip found = null;
@@ -356,6 +365,16 @@ public static class ModelTools
                 if (found == null) return "No clip " + clip;
                 found.SampleAnimation(animator.gameObject, time);
             }
+            // As SturdzaBust does at runtime: the clip's motion x boost, then a turn (degrees: to the bust's +X,
+            // up) shared 40 / 60 by the neck and the head.
+            foreach (var (bone, rest) in new[] { (neckBone, neckRest), (headBone, headRest) })
+                bone.localRotation = rest * Quaternion.SlerpUnclamped(Quaternion.identity,
+                    Quaternion.Inverse(rest) * bone.localRotation, boost);
+            var body = animator.transform;
+            neckBone.rotation = Quaternion.AngleAxis(turnX * 0.4f, body.up) *
+                                Quaternion.AngleAxis(-turnY * 0.4f, body.right) * neckBone.rotation;
+            headBone.rotation = Quaternion.AngleAxis(turnX * 0.6f, body.up) *
+                                Quaternion.AngleAxis(-turnY * 0.6f, body.right) * headBone.rotation;
             Transform head = null;
             foreach (var t in go.GetComponentsInChildren<Transform>(true))
                 if (t.name == "Head") head = t;

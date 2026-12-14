@@ -22,6 +22,7 @@ public enum QuestPhase
 /// Saved progress, kept separately for each mode (PlayerPrefs "Progress.(mode).(what)"):
 /// - Pieces: one bit per arch piece (0 left column, 1 right column, 2 arc, 3 top beam), as before.
 /// - Welcome: the greeting was seen. Knowledge, QuizDone, QuizPerfect: one bit per stop.
+/// - AnswerShown: one bit per stop, In Iasi: the riddle's answer was asked for on the guide.
 /// - Seals: one bit per seal (0 the tutorial seal, 1 + i the seal of stop i).
 /// - Misses.(i), Score.(i): the Anywhere mode's map guesses and score for stop i. Finale: the finale was played.
 /// The stop being played is the first one not finished (piece + knowledge + quiz), in route order.
@@ -67,6 +68,11 @@ public static class GameProgress
     public static void MarkKnowledgeRead(GameMode mode, int stop) => SetBit(mode, "Knowledge", stop, PieceCount);
 
     public static int KnowledgeCount(GameMode mode) => CountBits(Bits(mode, "Knowledge") & AllPieces);
+
+    /// <summary>In Iasi: the guide shows the riddle's answer for this stop (the visitor asked for it).</summary>
+    public static bool AnswerShown(GameMode mode, int stop) => HasBit(mode, "AnswerShown", stop, PieceCount);
+
+    public static void MarkAnswerShown(GameMode mode, int stop) => SetBit(mode, "AnswerShown", stop, PieceCount);
 
     public static bool QuizDone(GameMode mode, int stop) => HasBit(mode, "QuizDone", stop, PieceCount);
 
@@ -153,10 +159,32 @@ public static class GameProgress
         return score;
     }
 
+    /// <summary>
+    /// For testing (the About page's developer entry): the whole quest done perfectly in this mode: the welcome, every
+    /// piece, knowledge card and quiz (perfect), every seal, the finale; in Anywhere every stop found on the map at
+    /// once (the best score).
+    /// </summary>
+    public static void CompletePerfectly(GameMode mode)
+    {
+        SetInt(mode, "Welcome", 1);
+        SetInt(mode, "Pieces", AllPieces);
+        SetInt(mode, "Knowledge", AllPieces);
+        SetInt(mode, "QuizDone", AllPieces);
+        SetInt(mode, "QuizPerfect", AllPieces);
+        SetInt(mode, "Seals", AllSeals);
+        for (int i = 0; i < PieceCount; i++)
+        {
+            PlayerPrefs.DeleteKey(Key(mode, "Misses." + i));
+            if (mode == GameMode.Free) SetScore(mode, i, MaxStopScore);
+        }
+        MarkFinaleDone(mode);
+    }
+
     /// <summary>"Start over": forgets everything in this mode (the language is kept).</summary>
     public static void ResetAll(GameMode mode)
     {
-        foreach (var what in new[] { "Pieces", "Welcome", "Knowledge", "QuizDone", "QuizPerfect", "Seals", "Finale" })
+        foreach (var what in new[] { "Pieces", "Welcome", "Knowledge", "QuizDone", "QuizPerfect", "Seals", "Finale",
+                                     "AnswerShown" })
             PlayerPrefs.DeleteKey(Key(mode, what));
         for (int i = 0; i < PieceCount; i++)
         {

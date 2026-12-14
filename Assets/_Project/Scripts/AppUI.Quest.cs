@@ -49,6 +49,7 @@ public partial class AppUI
     Label sheetKicker;
     Label sheetTitle;
     Label sheetBody;
+    Label sheetAside;
     Label sheetPage;
     ScrollView sheetScroll;
     Button sheetPrimary;
@@ -70,6 +71,7 @@ public partial class AppUI
     Label progressPieces;
     Label progressSeals;
     Label progressScore;
+    Label progressNote;
     readonly VisualElement[] stopRows = new VisualElement[ProgressStopSlots];
     readonly Label[] stopLabels = new Label[ProgressStopSlots];
     readonly Label[] stopPlaces = new Label[ProgressStopSlots];
@@ -82,9 +84,11 @@ public partial class AppUI
     Label finaleYear;
 
     /// <summary>True while a sheet, the quiz, progress, the map, the photo or the menu covers the screen.</summary>
-    public bool BaseCovered =>
-        IsOpen(questSheet) || IsOpen(questQuiz) || IsOpen(questProgress) || IsOpen(questMap) || IsOpen(photoPreview) ||
-        menuOpen;
+    public bool BaseCovered => LayerOpen || menuOpen;
+
+    /// A card, a page or the photo is open (anything but the menu).
+    bool LayerOpen =>
+        IsOpen(questSheet) || IsOpen(questQuiz) || IsOpen(questProgress) || IsOpen(questMap) || IsOpen(photoPreview);
 
     public bool IsSheetOpen => IsOpen(questSheet);
     public bool IsQuizOpen => IsOpen(questQuiz);
@@ -98,6 +102,7 @@ public partial class AppUI
         sheetKicker = Find<Label>("sheet-kicker");
         sheetTitle = Find<Label>("sheet-title");
         sheetBody = Find<Label>("sheet-body");
+        sheetAside = Find<Label>("sheet-aside");
         sheetPage = Find<Label>("sheet-page");
         sheetScroll = Find<ScrollView>("sheet-scroll");
         sheetPrimary = Find<Button>("btn-sheet-primary");
@@ -128,6 +133,8 @@ public partial class AppUI
         progressPieces = Find<Label>("progress-pieces");
         progressSeals = Find<Label>("progress-seals");
         progressScore = Find<Label>("progress-score");
+        progressNote = Find<Label>("progress-note");
+        AddScrollFades(Find<ScrollView>("progress-list")); // a long register (Romanian, every stop found) scrolls
         for (int i = 0; i < ProgressStopSlots; i++)
         {
             int index = i;
@@ -161,14 +168,17 @@ public partial class AppUI
     // Sheet
     /// <summary>
     /// Shows the story sheet over the current screen. kicker: the small line above the title; page: e.g. "1 of 2"
-    /// (null hides it); primary: the main button's text; seal: show the wax seal mark (a secret).
+    /// (null hides it); primary: the main button's text; seal: show the wax seal mark (a secret); aside: a
+    /// quieter line under the text, about what to do, not part of the story (null hides it).
     /// </summary>
-    public void ShowSheet(string kicker, string title, string body, string page, string primary, bool seal)
+    public void ShowSheet(string kicker, string title, string body, string page, string primary, bool seal,
+                          string aside = null)
     {
         bool wasOpen = IsOpen(questSheet);
         SetHint(sheetKicker, kicker);
         SetHint(sheetTitle, title);
         if (sheetBody != null) sheetBody.text = body ?? "";
+        SetHint(sheetAside, aside);
         SetHint(sheetPage, page);
         if (sheetPrimary != null) sheetPrimary.text = primary ?? "";
         SetVisible(sheetSeal, seal);
@@ -179,13 +189,14 @@ public partial class AppUI
 
     public void HideSheet() => Close(questSheet);
 
-    /// <summary>The voice button on the sheet and the quiz: its text says what a tap does.</summary>
-    public void SetVoice(string text)
+    /// <summary>
+    /// The voice button on the sheet and the quiz: a speaker on or struck through (the voice's state); missingText
+    /// (the voice must be downloaded first) shows words instead.
+    /// </summary>
+    public void SetVoice(bool on, string missingText)
     {
         foreach (var button in new[] { sheetVoice, quizVoice })
-        {
-            if (button != null) button.text = text ?? "";
-        }
+            SetVoiceIcon(button, on, missingText);
     }
 
     // Quiz
@@ -264,17 +275,18 @@ public partial class AppUI
 
     // Progress
     /// <summary>
-    /// The progress register: the arch, the seals, the counts (score null hides it) and the stops in route order
-    /// (each row numbered 1 to 4).
+    /// The progress register: the arch, the seals, the counts (score null hides it), the stops in route order
+    /// (each row numbered 1 to 4) and the note at its foot on how points and seals are earned.
     /// </summary>
     public void ShowProgress(Func<int, bool> isCollected, Func<int, bool> isSealFound, string pieces, string seals,
-                             string score, ProgressStop[] stops)
+                             string score, ProgressStop[] stops, string note)
     {
         SetArch(progressArch, isCollected);
         progressSealRow?.SetFound(isSealFound);
         if (progressPieces != null) progressPieces.text = pieces ?? "";
         if (progressSeals != null) progressSeals.text = seals ?? "";
         SetHint(progressScore, score);
+        SetHint(progressNote, note);
         for (int i = 0; i < ProgressStopSlots; i++)
         {
             bool used = stops != null && i < stops.Length;

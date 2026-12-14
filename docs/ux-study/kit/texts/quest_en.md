@@ -1,12 +1,14 @@
 # The quest's texts (English)
 
-Everything the narrator (Mihail Sturdza) says and the cards show, in the order a player meets it. The narration is a recorded voice reading exactly these texts (it can be turned off on each card). In the quiz the answers appear in a random order; the right one is marked here **(right)**: a persona must choose as that person would, before looking at the mark.
+Everything the narrator (Mihail Sturdza) says and the cards show, in the order a player meets it. The narration is a recorded voice reading exactly these texts (a button on each card stops or replays it; a switch in Settings turns it off). In the quiz the answers appear in a random order; the right one is marked here **(right)**: a persona must choose as that person would, before looking at the mark.
 
 ## Welcome (the first card at the academy)
 
 **Welcome, new visitor** (Mihail Sturdza, Prince of Moldavia)
 
-Welcome to the Academia Mihăileană! It is the year 1835, and today our academy opens its doors here, in the houses of Petrache Cazimir, next to the Tălpălari Church. One day the academy will grow across the street, and an arch of carved stone will join its two houses. The four pieces of that arch are hidden in the places of our story, all over Iași. Find them, learn what each place remembers, and help me raise the arch.
+*In Iași:* Welcome to the Academia Mihăileană! It is the year 1835, and today our academy opens its doors here, in the houses of Petrache Cazimir, next to the Tălpălari Church. One day the academy will grow across the street, and an arch of carved stone will join its two houses. The four pieces of that arch are hidden in the places of our story, all over Iași. Find them, learn what each place remembers, and help me raise the arch.
+
+*Anywhere:* Welcome to the Academia Mihăileană! It is the year 1835, and today our academy opens its doors in Iași, in the houses of Petrache Cazimir, next to the Tălpălari Church. I have brought it here, beside you. One day the academy will grow across the street, and an arch of carved stone will join its two houses. The four pieces of that arch belong to the places of our story in Iași. I will give you a riddle for each, you will find the place on a map, and its piece will appear around you. Learn what each place remembers, and help me raise the arch.
 
 ## The seals (second card)
 
@@ -21,6 +23,8 @@ The Tălpălari Church, right next to the Cazimir houses, was the academy's chap
 Chapter: The beginnings
 
 **Riddle:** A prince raised me in 1639 and dressed my walls in stone carved like lace, from the ground to the roof. In my courtyard, Moldova's scholars studied long before the academy had a home of its own. Where am I?
+
+**Written clue** (Anywhere: shown above the map after the first wrong try): Look for a monastery near the Palace of Culture.
 
 **Page 1 of 2:** The academy was born at the Trei Ierarhi Monastery. After Mihail Sturdza became prince in August 1834, the school authority, with Metropolitan Veniamin and Gheorghe Asachi, found that the monastery's buildings were too small for a real academy. Even so, the first course of the Faculty of Philosophy opened here, on 20 November 1834.
 
@@ -54,15 +58,17 @@ Chapter: The beginnings
 
 In the same busy year, on 15 May 1835, Prince Mihail Sturdza approved the first military fire brigade of Iași. Its first company of firemen, with a captain, two lieutenants and soldiers, marked the start of modern public safety services in Moldavia.
 
-## Stop 2: The right column (Colegiul Național)
+## Stop 2: The right column (The National College)
 
 Chapter: Two buildings, one academy
 
 **Riddle:** Just across the street from the academy, a second house joined it in 1837. The house is gone, but the school built on its place in the 1890s still counts the academy among its ancestors. Where am I?
 
-**Page 1 of 2:** The academy soon outgrew the Cazimir houses. In June 1837 it bought the building across the street, the Voinescu houses, which stood where Colegiul Național stands today. In 1838 the boarding school, the stores, the kitchen and the administration moved there, while the courses, the library and the cabinets of physics, mathematics and natural history stayed in the Cazimir houses.
+**Written clue** (Anywhere: shown above the map after the first wrong try): Look for a school right beside the academy. Zoom in to see its name.
 
-**Page 2 of 2:** In 1845 and 1846 the rooms were shared out again: the gymnasium classes and the faculties moved into the Voinescu houses, and 120 boarding students lived in the Cazimir houses. Today's Colegiul Național, built between 1890 and 1894, sees itself as the descendant of the Vasilian Gymnasium and of the Academia Mihăileană.
+**Page 1 of 2:** The academy soon outgrew the Cazimir houses. In June 1837 it bought the building across the street, the Voinescu houses, which stood where the National College stands today. In 1838 the boarding school, the stores, the kitchen and the administration moved there, while the courses, the library and the cabinets of physics, mathematics and natural history stayed in the Cazimir houses.
+
+**Page 2 of 2:** In 1845 and 1846 the rooms were shared out again: the gymnasium classes and the faculties moved into the Voinescu houses, and 120 boarding students lived in the Cazimir houses. Today's National College, built between 1890 and 1894, sees itself as the descendant of the Vasilian Gymnasium and of the Academia Mihăileană.
 
 **Question 1:** Which houses did the academy buy across the street in 1837?
 
@@ -70,7 +76,7 @@ Chapter: Two buildings, one academy
 - The Cazimir houses
 - The Calimachi houses
 
-*After answering:* The Voinescu houses were bought in June 1837, on the site of today's Colegiul Național.
+*After answering:* The Voinescu houses were bought in June 1837, on the site of today's National College.
 
 **Question 2:** What moved into the new building in 1838?
 
@@ -82,25 +88,27 @@ Chapter: Two buildings, one academy
 
 **Question 3:** Which school stands today where the Voinescu houses stood?
 
-- Colegiul Național **(right)**
+- The National College **(right)**
 - The Gheorghe Asachi Technical University
 - The Vasilian Gymnasium
 
-*After answering:* Colegiul Național was built there between 1890 and 1894, and it counts the academy among its ancestors.
+*After answering:* The National College was built there between 1890 and 1894, and it counts the academy among its ancestors.
 
 **Secret (seal 3, only if every answer of this stop was right): The street of the arch**
 
 The street between the academy's two houses was once called Ulița Academiei, the Academy's Lane. The arch that crossed it gave it the name it still has today: Strada Arcu, the Street of the Arch.
 
-## Stop 3: The arc (The arch replica in Parcul Expoziției)
+## Stop 3: The arc (The arch replica in Exhibition Park)
 
 Chapter: Building the arch
 
 **Riddle:** Where the city once held its great exhibitions, among the trees on Copou hill, a smaller twin of the lost passage has stood since 1936. Find the copy of what you are rebuilding. Where am I?
 
+**Written clue** (Anywhere: shown above the map after the first wrong try): Look for a park north of Copou Park, further up the hill.
+
 **Page 1 of 2:** To join the academy's two buildings across the street, Gheorghe Asachi proposed an arch. Its plan and cost estimate were made by the architecture professor A. Costinescu, together with the students of the engineering class. The foundation stone was laid on 19 October 1841.
 
-**Page 2 of 2:** Built of carved stone, the arch was finished in September 1845. It was more than an ornament: it gave the academy a passage over the street between its two houses. In 1936 a smaller replica of the arch was built for an exhibition here, in Parcul Expoziției, and it still stands.
+**Page 2 of 2:** Built of carved stone, the arch was finished in September 1845. It was more than an ornament: it gave the academy a passage over the street between its two houses. In 1936 a smaller replica of the arch was built for an exhibition here, in Exhibition Park, and it still stands.
 
 **Question 1:** Who proposed building the arch?
 
@@ -136,6 +144,8 @@ Chapter: From academy to university
 
 **Riddle:** On the boulevard that climbs Copou hill stands a palace of learning, opened in 1897 where a theatre once burned. Its Hall of Lost Steps remembers every student who has walked it. Where am I?
 
+**Written clue** (Anywhere: shown above the map after the first wrong try): Look between Eminescu Square and Copou Park.
+
 **Page 1 of 2:** The academy did not vanish: it grew up. In 1860, Prince Alexandru Ioan Cuza turned its higher courses into the University of Iași, inaugurated on 26 October 1860. Its lower classes became the national college across from its old home. Today the Alexandru Ioan Cuza University still sees the Academia Mihăileană as its direct ancestor.
 
 **Page 2 of 2:** The university's main building, the University Palace, was built between 1893 and 1897 to plans by the architect Louis Blanc, on the site of the old National Theatre. It was inaugurated in 1897 in the presence of King Carol I, and its great Hall of Lost Steps is one of the most famous rooms in Iași.
@@ -170,7 +180,9 @@ On 24 November 1843, at the academy, Mihail Kogălniceanu gave the opening lectu
 
 ## The finale (at the academy, after all four pieces)
 
-You have found all four pieces. Back where the academy stood, the arch can rise again. Watch the years pass.
+*In Iași:* You have found all four pieces. Back where the academy stood, the arch can rise again. Watch the years pass.
+
+*Anywhere:* You have found all four pieces. Now the arch can rise again beside the academy. Watch the years pass.
 
 **1845:** The arch is finished. Carved stone now joins the academy's two houses above the street, and students cross from one building to the other.
 
@@ -178,6 +190,6 @@ You have found all four pieces. Back where the academy stood, the arch can rise 
 
 **1963:** In July 1963, the academy's main building, with its dome, is demolished for public utility. Where it stood, there is now a street and an apartment block.
 
-**Legacy:** The academy is gone, but it lives on. Its higher courses became the University of Iași, its lower classes the Colegiul Național. Every student in Iași walks in its footsteps. Thank you for rebuilding its story.
+**Legacy:** The academy is gone, but it lives on. Its higher courses became the University of Iași, its lower classes the National College. Every student in Iași walks in its footsteps. Thank you for rebuilding its story.
 
 **A letter from the prince** (only if all five seals were found): My dear visitor, you have found every seal and every secret of our academy. Few know its story as well as you do now. The stones are gone, but what was learned here was never demolished. Carry it further. Your prince, Mihail Sturdza.

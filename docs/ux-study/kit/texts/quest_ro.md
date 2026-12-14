@@ -1,12 +1,14 @@
 # The quest's texts (Romanian)
 
-Everything the narrator (Mihail Sturdza) says and the cards show, in the order a player meets it. The narration is a recorded voice reading exactly these texts (it can be turned off on each card). In the quiz the answers appear in a random order; the right one is marked here **(right)**: a persona must choose as that person would, before looking at the mark.
+Everything the narrator (Mihail Sturdza) says and the cards show, in the order a player meets it. The narration is a recorded voice reading exactly these texts (a button on each card stops or replays it; a switch in Settings turns it off). In the quiz the answers appear in a random order; the right one is marked here **(right)**: a persona must choose as that person would, before looking at the mark.
 
 ## Welcome (the first card at the academy)
 
 **Bine ai venit, noule vizitator** (Mihail Sturdza, domnul Moldovei)
 
-Bine ai venit la Academia Mihăileană! Suntem în anul 1835, iar astăzi academia noastră își deschide porțile aici, în casele lui Petrache Cazimir, lângă Biserica Tălpălari. Într-o zi, academia va crește peste drum, iar un arc din piatră cioplită îi va uni cele două case. Cele patru piese ale acestui arc sunt ascunse în locurile poveștii noastre, prin tot Iașul. Găsește-le, află ce își amintește fiecare loc și ajută-mă să înalț arcul.
+*In Iași:* Bine ai venit la Academia Mihăileană! Suntem în anul 1835, iar astăzi academia noastră își deschide porțile aici, în casele lui Petrache Cazimir, lângă Biserica Tălpălari. Într-o zi, academia va crește peste drum, iar un arc din piatră cioplită îi va uni cele două case. Cele patru piese ale acestui arc sunt ascunse în locurile poveștii noastre, prin tot Iașul. Găsește-le, află ce își amintește fiecare loc și ajută-mă să înalț arcul.
+
+*Anywhere:* Bine ai venit la Academia Mihăileană! Suntem în anul 1835, iar astăzi academia noastră își deschide porțile la Iași, în casele lui Petrache Cazimir, lângă Biserica Tălpălari. Am adus-o aici, lângă tine. Într-o zi, academia va crește peste drum, iar un arc din piatră cioplită îi va uni cele două case. Cele patru piese ale acestui arc aparțin locurilor poveștii noastre din Iași. Îți voi da câte o ghicitoare pentru fiecare, vei găsi locul pe hartă, iar piesa lui va apărea în jurul tău. Află ce își amintește fiecare loc și ajută-mă să înalț arcul.
 
 ## The seals (second card)
 
@@ -21,6 +23,8 @@ Biserica Tălpălari, chiar lângă casele Cazimir, a fost paraclisul academiei.
 Chapter: Începuturile
 
 **Riddle:** Un domn m-a înălțat în 1639 și mi-a îmbrăcat zidurile în piatră sculptată ca o dantelă, de la pământ până la acoperiș. În curtea mea au învățat cărturarii Moldovei cu mult înainte ca academia să aibă o casă a ei. Unde sunt?
+
+**Written clue** (Anywhere: shown above the map after the first wrong try): Caută o mănăstire aproape de Palatul Culturii.
 
 **Page 1 of 2:** Academia s-a născut la Mănăstirea Trei Ierarhi. După ce Mihail Sturdza a devenit domn, în august 1834, Epitropia Învățăturilor Publice, din care făceau parte mitropolitul Veniamin și Gheorghe Asachi, a constatat că clădirile mănăstirii erau prea mici pentru o adevărată academie. Cu toate acestea, primul curs al Facultății de Filozofie s-a deschis chiar aici, la 20 noiembrie 1834.
 
@@ -60,6 +64,8 @@ Chapter: Două clădiri, o singură academie
 
 **Riddle:** Chiar peste drum de academie, o a doua casă i s-a alăturat în 1837. Casa nu mai există, dar școala ridicată în locul ei în anii 1890 încă numără academia printre strămoșii săi. Unde sunt?
 
+**Written clue** (Anywhere: shown above the map after the first wrong try): Caută o școală chiar lângă academie. Mărește harta ca să-i vezi numele.
+
 **Page 1 of 2:** Academia a devenit curând prea mare pentru casele Cazimir. În iunie 1837 a cumpărat clădirea de peste drum, casele Voinescu, aflate pe locul actualului Colegiu Național. În 1838, internatul, economatul, bucătăria și administrația s-au mutat acolo, în timp ce cursurile, biblioteca și cabinetele de fizică, matematică și istorie naturală au rămas în casele Cazimir.
 
 **Page 2 of 2:** În 1845 și 1846, încăperile au fost împărțite din nou: clasele gimnaziale și facultățile s-au mutat în casele Voinescu, iar în casele Cazimir au fost cazați 120 de elevi interni. Actualul Colegiu Național, construit între 1890 și 1894, se consideră urmașul Gimnaziului Vasilian și al Academiei Mihăilene.
@@ -97,6 +103,8 @@ Strada dintre cele două case ale academiei se numea odinioară Ulița Academiei
 Chapter: Construirea arcului
 
 **Riddle:** Acolo unde orașul își ținea odinioară marile expoziții, printre copacii de pe dealul Copoului, un geamăn mai mic al pasajului pierdut stă în picioare din 1936. Găsește copia a ceea ce reconstruiești. Unde sunt?
+
+**Written clue** (Anywhere: shown above the map after the first wrong try): Caută un parc la nord de Parcul Copou, mai sus pe deal.
 
 **Page 1 of 2:** Pentru a lega cele două clădiri ale academiei, de o parte și de alta a străzii, Gheorghe Asachi a propus construirea unui arc. Planul și devizul au fost realizate de profesorul de arhitectură A. Costinescu, împreună cu elevii clasei de ingineri. Piatra de temelie a fost pusă la 19 octombrie 1841.
 
@@ -136,6 +144,8 @@ Chapter: De la academie la universitate
 
 **Riddle:** Pe bulevardul care urcă spre dealul Copoului se înalță un palat al învățăturii, deschis în 1897 acolo unde a ars cândva un teatru. Sala Pașilor Pierduți își amintește de fiecare student care a pășit prin ea. Unde sunt?
 
+**Written clue** (Anywhere: shown above the map after the first wrong try): Caută între Piața Eminescu și Parcul Copou.
+
 **Page 1 of 2:** Academia nu a dispărut: a crescut. În 1860, domnitorul Alexandru Ioan Cuza a transformat cursurile ei superioare în Universitatea din Iași, inaugurată la 26 octombrie 1860. Clasele ei inferioare au devenit colegiul național de peste drum de vechea ei casă. Astăzi, Universitatea „Alexandru Ioan Cuza” consideră Academia Mihăileană strămoșul său direct.
 
 **Page 2 of 2:** Clădirea principală a universității, Palatul Universității, a fost construită între 1893 și 1897 după planurile arhitectului Louis Blanc, pe locul vechiului Teatru Național. A fost inaugurată în 1897 în prezența regelui Carol I, iar Sala Pașilor Pierduți este una dintre cele mai cunoscute încăperi din Iași.
@@ -170,7 +180,9 @@ La 24 noiembrie 1843, la academie, Mihail Kogălniceanu a rostit „Cuvânt de d
 
 ## The finale (at the academy, after all four pieces)
 
-Ai găsit toate cele patru piese. Înapoi acolo unde a stat academia, arcul se poate înălța din nou. Privește cum trec anii.
+*In Iași:* Ai găsit toate cele patru piese. Înapoi acolo unde a stat academia, arcul se poate înălța din nou. Privește cum trec anii.
+
+*Anywhere:* Ai găsit toate cele patru piese. Acum arcul se poate înălța din nou lângă academie. Privește cum trec anii.
 
 **1845:** Arcul este gata. Piatra cioplită unește acum, peste stradă, cele două case ale academiei, iar elevii trec dintr-o clădire în alta.
 

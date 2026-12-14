@@ -9,7 +9,7 @@ using UnityEngine.UIElements;
 /// plinth at the foot.
 ///
 /// Drawn like an architect's engraving (docs/Design.md, "the one memorable thing"): a piece still missing is
-/// outlined and hatched in ink, a part not yet built; a collected piece is printed solid in Prussian blue, its
+/// outlined and hatched in ink, a part not yet built; a collected piece is printed solid in ultramarine, its
 /// details cut in paper colour.
 ///
 /// Piece numbers follow GameProgress: 0 left column, 1 right column, 2 arc, 3 top beam.
@@ -77,7 +77,7 @@ public partial class ArchEmblem : VisualElement
 
         if (done)
         {
-            p.fillColor = Palette.Prussian;
+            p.fillColor = Palette.Ultramarine;
             Outline();
             p.Fill();
         }
@@ -108,7 +108,7 @@ public partial class ArchEmblem : VisualElement
 
         if (done)
         {
-            p.fillColor = Palette.Prussian;
+            p.fillColor = Palette.Ultramarine;
             Outline();
             p.Fill();
         }
@@ -150,7 +150,7 @@ public partial class ArchEmblem : VisualElement
 
         if (done)
         {
-            p.fillColor = Palette.Prussian;
+            p.fillColor = Palette.Ultramarine;
             Outline();
             p.Fill();
         }
@@ -162,7 +162,7 @@ public partial class ArchEmblem : VisualElement
         // The three round medallions (kept clear of hatching: paper inside) and the cornice line.
         foreach (float x in new[] { 17f, 50f, 83f })
         {
-            p.fillColor = done ? Palette.Prussian : Palette.Paper;
+            p.fillColor = done ? Palette.Ultramarine : Palette.Paper;
             p.BeginPath();
             p.Arc(P(x, 15f, s), 6.5f * s, Angle.Degrees(0f), Angle.Degrees(360f));
             p.Fill();

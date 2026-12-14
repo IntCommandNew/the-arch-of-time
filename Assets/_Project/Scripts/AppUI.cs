@@ -14,7 +14,7 @@ public enum AppScreen
     Starting, // permissions and ARCore checks
     Blocked,  // AR can't run (or a permission was revoked)
     Scan,     // scanning and placing: hint + "Place here"
-    Adjust,   // the model is placed: adjust panel (move / turn / size / height), "Place again", "Done"
+    Adjust,   // the model is placed: the adjust slip (AppUI.Adjust.cs), "Place again", "Done"
     Explore,  // the model is placed: the quest around it (collect, progress), "Edit"
     Ask,      // Ask Sturdza: the bust is placed; hold to ask or type a question, "Edit"
 }
@@ -25,9 +25,11 @@ public enum AdjustCommand
     NudgeLeft, NudgeRight, NudgeAway, NudgeCloser,
     Rotate,          // value: degrees, positive = clockwise seen from above
     FaceSouth,
-    Scale,           // value: the new scale (from the slider)
-    DefaultSize, MaxSize, TogglePlatform,
-    Lower, Raise, StreetLevel, BaseOnGround,
+    Scale,           // value: the new scale (from the scale bar)
+    ScaleStep,       // value: +1 bigger, -1 smaller, by one step
+    DefaultSize, MaxSize, ShowPlatform, HidePlatform,
+    Lower, Raise,
+    OnGround,        // the lowest visible part on the ground (AdjustController.PutOnGround)
 }
 
 /// <summary>
@@ -55,6 +57,12 @@ public partial class AppUI : MonoBehaviour
     /// <summary>In Iasi, the guide: "Open the camera" (the rest is in the menu).</summary>
     public event Action OpenCameraClicked;
 
+    /// <summary>In Iasi, the guide: "Show the answer" under the riddle.</summary>
+    public event Action ShowAnswerClicked;
+
+    /// <summary>In Iasi, the guide: "Open in a map app".</summary>
+    public event Action OpenMapAppClicked;
+
     /// <summary>In Iasi, at the place: "Try again" (anchor failed), the quest action, "Collect".</summary>
     public event Action CityARRetryClicked;
     public event Action CityARActionClicked;
@@ -68,15 +76,18 @@ public partial class AppUI : MonoBehaviour
     /// <summary>"Place here" on the scan screen.</summary>
     public event Action PlaceClicked;
 
+    /// <summary>A tap on the camera view while scanning (screen pixels, origin bottom left, like Input).</summary>
+    public event Action<Vector2> ScanViewTapped;
+
     /// <summary>"Place again" on the adjust screen.</summary>
     public event Action PlaceAgainClicked;
 
     /// <summary>A button (or the size slider) of the adjust panel. See AdjustCommand for the value.</summary>
     public event Action<AdjustCommand, float> AdjustCommandIssued;
 
-    /// <summary>"Done", "See-through" and "Cancel" (instead of "Place again" when editing).</summary>
+    /// <summary>"Done", See-through (true: on) and "Cancel" (instead of "Place again" when editing).</summary>
     public event Action DoneClicked;
-    public event Action SeeThroughClicked;
+    public event Action<bool> SeeThroughChosen;
     public event Action CancelEditClicked;
 
     /// <summary>Buttons of the explore screen.</summary>
@@ -139,13 +150,12 @@ public partial class AppUI : MonoBehaviour
     Label askVoiceNote;
     Button askVoiceButton;
     TextField askInput;
-    Button defaultSizeButton, maxSizeButton, streetLevelButton;
-    Label readoutFrontLabel;
     VisualElement root;
     VisualElement safeArea;
     VisualElement backdrop;
     VisualElement analyticsConfirm;
-    Button analyticsOn, analyticsOff;
+    Button analyticsSwitch;
+    bool analyticsIsOn;
     // The overlays' backgrounds, stretched past the safe area so the camera can't show in the notch strip.
     readonly List<VisualElement> bleeds = new List<VisualElement>();
     readonly Dictionary<AppScreen, VisualElement> screens = new Dictionary<AppScreen, VisualElement>();
@@ -165,8 +175,6 @@ public partial class AppUI : MonoBehaviour
     string debugText;
 
     // Mode screen
-    Button languageEnglish;
-    Button languageRomanian;
     VisualElement modeHead;
     VisualElement modeEntries;
     ArchEmblem freeModeArch;
@@ -177,30 +185,20 @@ public partial class AppUI : MonoBehaviour
     // In Iasi
     Label guideName;
     Label guideRiddle;
+    Label guideAnswer;
+    Button showAnswerButton;
+    Button mapAppButton;
     Label guideStage;
     GuideDial guideDial;
     Label guideBig;
     Label guideSmall;
     Label guideAccuracy;
+    Label guideSafety;
     Button openCameraButton;
     Label cityARHint;
     Button cityARRetryButton;
     Button cityARActionButton;
     Button cityCollectButton;
-
-    // Adjust panel
-    Label adjustHint;
-    Label readoutSize;
-    Label readoutFront;
-    Label readoutHeight;
-    Slider scaleSlider;
-    Button faceSouthButton;
-    Button platformButton;
-    Button seeThroughButton;
-    Button placeAgainButton;
-    Button cancelEditButton;
-    readonly List<(Button tab, VisualElement tool)> adjustTabs = new List<(Button, VisualElement)>();
-    int selectedTab;
 
     // Explore
     Label exploreHint;
@@ -253,7 +251,9 @@ public partial class AppUI : MonoBehaviour
         SetUpStartScreens();
         SetUpSites();
         SetUpSettings();
+        SetUpAbout();
         SetUpWho();
+        SetUpCoach();
         SetUpMenu();
         SetUpCity();
         SetUpScan();
@@ -263,6 +263,8 @@ public partial class AppUI : MonoBehaviour
         SetUpQuest();
         BuildTuning(); // the developer tuning panel, if LightingTuner set it up (again after a rebuild)
         AddBleeds();
+        SetUpIdentity();
+        SetUpSwitches();
         root.RegisterCallback<GeometryChangedEvent>(OnRootGeometryChanged);
 
         appliedSafeArea = default;
@@ -276,8 +278,7 @@ public partial class AppUI : MonoBehaviour
         wiredButtons.Clear();
         foreach (var repeat in repeatButtons) repeat.SetAction(null, RepeatDelayMs, RepeatIntervalMs);
         repeatButtons.Clear();
-        scaleSlider?.UnregisterValueChangedCallback(OnScaleSliderChanged);
-        adjustTabs.Clear();
+        TearDownAdjust();
         localizedTexts.Clear();
         TearDownQuest();
         root?.UnregisterCallback<GeometryChangedEvent>(OnRootGeometryChanged);
@@ -307,19 +308,15 @@ public partial class AppUI : MonoBehaviour
     {
         foreach (var (element, key) in localizedTexts) element.text = Localization.Ui(key);
         MarkCurrentLanguage();
-    }
-
-    /// The settings page's language options: the current language is inked in.
-    void MarkCurrentLanguage()
-    {
-        bool romanian = Localization.Current == Language.Romanian;
-        languageEnglish?.EnableInClassList("options__option--current", !romanian);
-        languageRomanian?.EnableInClassList("options__option--current", romanian);
+        ShowIdentityLogos();
+        guideDial?.RefreshLanguage();
+        mapView?.RefreshLanguage();
     }
 
     void OnLanguageChanged()
     {
         ApplyLanguage();
+        RefreshAdjustTexts(); // after the "#key" texts: the bust's own words win
         LanguageChanged?.Invoke();
         // Show what changed: the mode screen's texts come in again in the new language.
         if (CurrentScreen == AppScreen.Mode)
@@ -333,6 +330,7 @@ public partial class AppUI : MonoBehaviour
             PlayEnter(sitesEntries, "is-refreshing");
         }
         RefreshSettingsTexts();
+        RefreshAboutTexts();
     }
 
     // Screens
@@ -340,10 +338,13 @@ public partial class AppUI : MonoBehaviour
     {
         CurrentScreen = screen;
         UpdateMenuVisibility();
+        bool guideOverMenu = screen == AppScreen.Guide && menuOpen && !LayerOpen;
         foreach (var pair in screens)
-            SetVisible(pair.Value, pair.Key == screen && !BaseCovered);
+            SetVisible(pair.Value, pair.Key == screen && (!BaseCovered || guideOverMenu));
+        ShowGuideOverMenu(guideOverMenu);
         // The menu screens hide the camera view completely (it may still be running behind them).
         SetVisible(backdrop, !IsCameraScreen(screen));
+        UpdateGear(screen);
         UpdateDebugOverlay();
     }
 
@@ -366,19 +367,44 @@ public partial class AppUI : MonoBehaviour
     public void SetAskRecording(bool recording)
     {
         if (askHoldButton == null) return;
-        askHoldButton.text = Localization.Ui(recording ? "ask.release" : "ask.hold");
+        SetButtonLabel(askHoldButton, Localization.Ui(recording ? "ask.release" : "ask.hold"));
         askHoldButton.EnableInClassList("btn--recording", recording);
     }
 
     /// <summary>
-    /// The row under the answer: shown with an answer; the note (null: none) and the voice switch's text (what a
-    /// tap does: turn the voice off / on).
+    /// The row under the answer: shown with an answer; the note (null: none) and the voice switch (a speaker that
+    /// shows whether his voice is on, as the phone's own sound icons do).
     /// </summary>
-    public void SetAskVoice(bool show, string note, string buttonText)
+    public void SetAskVoice(bool show, string note, bool voiceOn)
     {
         SetVisible(askVoiceRow, show);
         if (askVoiceNote != null) askVoiceNote.text = note ?? "";
-        if (askVoiceButton != null) askVoiceButton.text = buttonText ?? "";
+        SetVoiceIcon(askVoiceButton, voiceOn, null);
+    }
+
+    /// <summary>
+    /// A voice icon button: the speaker on or struck through (the voice's current state); with a text (e.g.
+    /// "Download the voice", which no icon says), the words instead of the icon.
+    /// </summary>
+    static void SetVoiceIcon(Button button, bool on, string text)
+    {
+        if (button == null) return;
+        var glyph = button.Q<IconGlyph>();
+        bool words = !string.IsNullOrEmpty(text);
+        button.text = words ? text : "";
+        button.EnableInClassList("icon-button--words", words);
+        if (glyph == null) return;
+        glyph.icon = on ? IconGlyph.Kind.VoiceOn : IconGlyph.Kind.VoiceOff;
+        glyph.style.display = words ? DisplayStyle.None : DisplayStyle.Flex;
+    }
+
+    /// The text of a button that has an icon in front of it (its words are a child label), or of a plain button.
+    static void SetButtonLabel(Button button, string text)
+    {
+        if (button == null) return;
+        var label = button.Q<Label>(className: "btn__label");
+        if (label != null) label.text = text ?? "";
+        else button.text = text ?? "";
     }
 
     /// <summary>The ask screen's hint line.</summary>
@@ -441,11 +467,12 @@ public partial class AppUI : MonoBehaviour
     /// <summary>
     /// The guide screen. name: what is being looked for; riddle: the riddle (or what to do); big: the distance
     /// or the warmer / colder word (trend: -1 colder, 1 warmer, 0 neither, which colours it); small: the line
-    /// under it; north: where north is on the dial (degrees from the top), or NaN to hide the cardinal points.
+    /// under it; north: where north is on the dial (degrees from the top), or NaN to hide the cardinal points;
+    /// safety: the line on looking up while walking.
     /// </summary>
     public void SetGuide(string name, string riddle, string stage, string big, string small, int trend,
                          string accuracy, GuideDial.Look look, bool pointer, float angle, float north,
-                         bool canOpenCamera)
+                         bool canOpenCamera, bool safety)
     {
         if (guideName != null) guideName.text = name ?? "";
         SetHint(guideRiddle, riddle);
@@ -455,9 +482,21 @@ public partial class AppUI : MonoBehaviour
         guideBig?.EnableInClassList("dial__big--colder", trend < 0);
         SetHint(guideSmall, small);
         if (guideAccuracy != null) guideAccuracy.text = accuracy ?? "";
-        var tint = trend < 0 ? Palette.Prussian : trend > 0 ? Palette.Wax : Palette.Ink;
+        SetVisible(guideSafety, safety);
+        var tint = trend < 0 ? Palette.Ultramarine : trend > 0 ? Palette.Wax : Palette.Ink;
         guideDial?.Set(look, pointer, angle, north, tint);
         openCameraButton?.SetEnabled(canOpenCamera);
+    }
+
+    /// <summary>
+    /// Under the guide's riddle: its answer (null hides it) or the button that shows it; mapApp: the button that
+    /// opens the place in a map app (never while the answer is still hidden).
+    /// </summary>
+    public void SetGuideAnswer(string answer, bool canShow, bool mapApp)
+    {
+        SetHint(guideAnswer, answer);
+        SetVisible(showAnswerButton, canShow);
+        SetVisible(mapAppButton, mapApp);
     }
 
     /// <summary>Turns the guide's needle and cardinal points (when shown) between SetGuide calls.</summary>
@@ -502,63 +541,6 @@ public partial class AppUI : MonoBehaviour
     /// <summary>"Place here" is shown on the scan screen, but only enabled with ground under the reticle.</summary>
     public void SetPlaceEnabled(bool enabled) => placeButton?.SetEnabled(enabled);
 
-    // Adjust panel
-    public void SetAdjustHint(string text) => SetHint(adjustHint, text);
-
-    /// <summary>The live values at the top of the adjust panel.</summary>
-    public void SetAdjustReadout(string size, string front, string height)
-    {
-        if (readoutSize != null) readoutSize.text = size ?? "";
-        if (readoutFront != null) readoutFront.text = front ?? "";
-        if (readoutHeight != null) readoutHeight.text = height ?? "";
-    }
-
-    /// <summary>Range of the size slider. The slider is logarithmic: equal steps multiply the size.</summary>
-    public void SetScaleRange(float min, float max)
-    {
-        if (scaleSlider == null) return;
-        scaleSlider.lowValue = Mathf.Log10(Mathf.Max(0.001f, min));
-        scaleSlider.highValue = Mathf.Log10(Mathf.Max(min, max));
-    }
-
-    /// <summary>Moves the size slider without raising a command.</summary>
-    public void SetScaleValue(float scale)
-    {
-        scaleSlider?.SetValueWithoutNotify(Mathf.Log10(Mathf.Max(0.001f, scale)));
-    }
-
-    public void SetFaceSouthEnabled(bool enabled) => faceSouthButton?.SetEnabled(enabled);
-
-    public void SetPlatformButtonText(string text)
-    {
-        if (platformButton != null) platformButton.text = text ?? "";
-    }
-
-    /// <summary>
-    /// The adjust panel for the bust (Ask Sturdza) or the academy: the bust's default size is life size (also its
-    /// largest), so "Max size" goes and "Default size" reads "Life size"; it has no street level, and the readout
-    /// says where he faces (not the front of a building).
-    /// </summary>
-    public void SetAdjustForBust(bool bust)
-    {
-        SetVisible(maxSizeButton, !bust);
-        SetVisible(streetLevelButton, !bust);
-        if (readoutFrontLabel != null)
-            readoutFrontLabel.text = Localization.Ui(bust ? "adjust.faces" : "adjust.front");
-        if (defaultSizeButton != null)
-            defaultSizeButton.text = Localization.Ui(bust ? "adjust.lifeSize" : "adjust.defaultSize");
-    }
-
-    /// <summary>Shows the "See-through" button as on (gilt) or off.</summary>
-    public void SetSeeThroughOn(bool on) => seeThroughButton?.EnableInClassList("btn--toggle-on", on);
-
-    /// <summary>Editing a confirmed placement: "Cancel" instead of "Place again".</summary>
-    public void SetAdjustEditing(bool editing)
-    {
-        SetVisible(cancelEditButton, editing);
-        SetVisible(placeAgainButton, !editing);
-    }
-
     // Explore
     /// <summary>
     /// The explore screen: the arch (which pieces are collected), the count, the hint, "Collect" (shown while
@@ -581,11 +563,11 @@ public partial class AppUI : MonoBehaviour
     /// <summary>Shows the "Help improve the app?" card (usage data) over the current screen.</summary>
     public void SetAnalyticsConfirmVisible(bool visible) => SetVisible(analyticsConfirm, visible);
 
-    /// <summary>The mode page's usage data line: the current answer inked in (none before it is asked).</summary>
+    /// <summary>The settings page's usage data switch: on once the answer was yes (off before it is asked).</summary>
     public void MarkAnalyticsConsent(bool asked, bool given)
     {
-        analyticsOn?.EnableInClassList("options__option--current", asked && given);
-        analyticsOff?.EnableInClassList("options__option--current", asked && !given);
+        analyticsIsOn = asked && given;
+        SetSwitch(analyticsSwitch, analyticsIsOn);
     }
 
     /// <summary>Shows the Then & Now print over the camera view (null: hides it); the screen under it hides.</summary>
@@ -658,13 +640,7 @@ public partial class AppUI : MonoBehaviour
     // Internals
     void SetUpStartScreens()
     {
-        Wire(Find<Button>("btn-lang-en"), () => LanguageChosen?.Invoke(Language.English));
-        Wire(Find<Button>("btn-lang-ro"), () => LanguageChosen?.Invoke(Language.Romanian));
-        languageEnglish = Find<Button>("btn-language-en");
-        languageRomanian = Find<Button>("btn-language-ro");
-        Wire(languageEnglish, () => LanguageChosen?.Invoke(Language.English));
-        Wire(languageRomanian, () => LanguageChosen?.Invoke(Language.Romanian));
-        MarkCurrentLanguage();
+        SetUpLanguageLists();
         var modeScreen = screens[AppScreen.Mode];
         modeHead = modeScreen?.Q<VisualElement>(className: "titlepage__head");
         modeEntries = modeScreen?.Q<VisualElement>(className: "titlepage__entries");
@@ -676,10 +652,8 @@ public partial class AppUI : MonoBehaviour
         Wire(Find<Button>("btn-mode-city"), () => ModeChosen?.Invoke(GameMode.InCity));
         Wire(Find<Button>("btn-mode-free"), () => ModeChosen?.Invoke(GameMode.Free));
 
-        analyticsOn = Find<Button>("btn-analytics-on");
-        analyticsOff = Find<Button>("btn-analytics-off");
-        Wire(analyticsOn, () => AnalyticsConsentChosen?.Invoke(true));
-        Wire(analyticsOff, () => AnalyticsConsentChosen?.Invoke(false));
+        analyticsSwitch = Find<Button>("btn-analytics-switch");
+        Wire(analyticsSwitch, () => AnalyticsConsentChosen?.Invoke(!analyticsIsOn));
         analyticsConfirm = Find<VisualElement>("confirm-analytics");
         Wire(Find<Button>("btn-analytics-yes"), () => AnalyticsConsentChosen?.Invoke(true));
         Wire(Find<Button>("btn-analytics-no"), () => AnalyticsConsentChosen?.Invoke(false));
@@ -740,11 +714,17 @@ public partial class AppUI : MonoBehaviour
     {
         guideName = Find<Label>("guide-name");
         guideRiddle = Find<Label>("guide-riddle");
+        guideAnswer = Find<Label>("guide-answer");
+        showAnswerButton = Find<Button>("btn-show-answer");
+        Wire(showAnswerButton, () => ShowAnswerClicked?.Invoke());
+        mapAppButton = Find<Button>("btn-map-app");
+        Wire(mapAppButton, () => OpenMapAppClicked?.Invoke());
         guideStage = Find<Label>("guide-stage");
         guideDial = Find<GuideDial>("guide-dial");
         guideBig = Find<Label>("guide-big");
         guideSmall = Find<Label>("guide-small");
         guideAccuracy = Find<Label>("guide-accuracy");
+        guideSafety = Find<Label>("guide-safety");
         openCameraButton = Find<Button>("btn-open-camera");
         Wire(openCameraButton, () => OpenCameraClicked?.Invoke());
 
@@ -762,62 +742,36 @@ public partial class AppUI : MonoBehaviour
         scanHint = Find<Label>("scan-hint");
         placeButton = Find<Button>("btn-place");
         Wire(placeButton, () => PlaceClicked?.Invoke());
+
+        // Taps on the camera view (behind the slip, so a tap on a button never counts): a short tap that
+        // hardly moved, so a pan of the phone with a finger resting on the screen is not a tap.
+        var catcher = Find<VisualElement>("scan-tap");
+        if (catcher == null) return;
+        Vector2 downAt = Vector2.zero;
+        float downTime = -1f;
+        catcher.RegisterCallback<PointerDownEvent>(e =>
+        {
+            downAt = e.position;
+            downTime = Time.unscaledTime;
+        });
+        catcher.RegisterCallback<PointerUpEvent>(e =>
+        {
+            bool tap = downTime >= 0f && Time.unscaledTime - downTime < TapMaxSeconds &&
+                       Vector2.Distance(downAt, e.position) < TapMaxMove;
+            downTime = -1f;
+            if (tap) ScanViewTapped?.Invoke(PanelToScreen(e.position));
+        });
     }
 
-    void SetUpAdjustPanel()
+    const float TapMaxSeconds = 0.6f;
+    const float TapMaxMove = 40f; // panel pixels (the 1080 px reference)
+
+    /// A point in the panel (origin top left) to screen pixels (origin bottom left).
+    Vector2 PanelToScreen(Vector2 panelPoint)
     {
-        adjustHint = Find<Label>("adjust-hint");
-        readoutSize = Find<Label>("readout-size");
-        readoutFront = Find<Label>("readout-front");
-        readoutHeight = Find<Label>("readout-height");
-        scaleSlider = Find<Slider>("scale-slider");
-        faceSouthButton = Find<Button>("btn-face-south");
-        platformButton = Find<Button>("btn-platform");
-
-        // Tabs: each shows its own row of tools.
-        string[] tabNames = { "move", "rotate", "size", "height" };
-        for (int i = 0; i < tabNames.Length; i++)
-        {
-            var tab = Find<Button>("tab-" + tabNames[i]);
-            var tool = Find<VisualElement>("tool-" + tabNames[i]);
-            if (tab == null || tool == null) continue;
-            int index = adjustTabs.Count;
-            adjustTabs.Add((tab, tool));
-            Wire(tab, () => SelectAdjustTab(index));
-        }
-        SelectAdjustTab(selectedTab);
-
-        // Held buttons repeat, so a long press moves / turns / lifts smoothly.
-        WireRepeat("btn-nudge-left", AdjustCommand.NudgeLeft);
-        WireRepeat("btn-nudge-away", AdjustCommand.NudgeAway);
-        WireRepeat("btn-nudge-closer", AdjustCommand.NudgeCloser);
-        WireRepeat("btn-nudge-right", AdjustCommand.NudgeRight);
-        WireRepeat("btn-rotate-left-1", AdjustCommand.Rotate, -1f);
-        WireRepeat("btn-rotate-right-1", AdjustCommand.Rotate, 1f);
-        WireRepeat("btn-lower", AdjustCommand.Lower);
-        WireRepeat("btn-raise", AdjustCommand.Raise);
-
-        Wire(Find<Button>("btn-rotate-left-10"), () => Issue(AdjustCommand.Rotate, -10f));
-        Wire(Find<Button>("btn-rotate-right-10"), () => Issue(AdjustCommand.Rotate, 10f));
-        Wire(faceSouthButton, () => Issue(AdjustCommand.FaceSouth));
-        readoutFrontLabel = Find<Label>("readout-front-label");
-        defaultSizeButton = Find<Button>("btn-default-size");
-        maxSizeButton = Find<Button>("btn-max-size");
-        Wire(defaultSizeButton, () => Issue(AdjustCommand.DefaultSize));
-        Wire(maxSizeButton, () => Issue(AdjustCommand.MaxSize));
-        Wire(platformButton, () => Issue(AdjustCommand.TogglePlatform));
-        streetLevelButton = Find<Button>("btn-street-level");
-        Wire(streetLevelButton, () => Issue(AdjustCommand.StreetLevel));
-        Wire(Find<Button>("btn-base-on-ground"), () => Issue(AdjustCommand.BaseOnGround));
-        Wire(Find<Button>("btn-done"), () => DoneClicked?.Invoke());
-        seeThroughButton = Find<Button>("btn-see-through");
-        Wire(seeThroughButton, () => SeeThroughClicked?.Invoke());
-        placeAgainButton = Find<Button>("btn-place-again");
-        Wire(placeAgainButton, () => PlaceAgainClicked?.Invoke());
-        cancelEditButton = Find<Button>("btn-cancel-edit");
-        Wire(cancelEditButton, () => CancelEditClicked?.Invoke());
-
-        scaleSlider?.RegisterValueChangedCallback(OnScaleSliderChanged);
+        var size = root.worldBound.size;
+        if (size.x <= 0f || size.y <= 0f) return panelPoint;
+        return new Vector2(panelPoint.x / size.x * Screen.width, (1f - panelPoint.y / size.y) * Screen.height);
     }
 
     void SetUpExplore()
@@ -848,16 +802,6 @@ public partial class AppUI : MonoBehaviour
         SetVisible(photoPreview, false);
     }
 
-    void SelectAdjustTab(int index)
-    {
-        selectedTab = Mathf.Clamp(index, 0, Mathf.Max(0, adjustTabs.Count - 1));
-        for (int i = 0; i < adjustTabs.Count; i++)
-        {
-            adjustTabs[i].tab.EnableInClassList("tab--selected", i == selectedTab);
-            SetVisible(adjustTabs[i].tool, i == selectedTab);
-        }
-    }
-
     static void SetArch(ArchEmblem arch, Func<int, bool> isCollected) => arch?.SetCollected(isCollected);
 
     static bool IsCameraScreen(AppScreen screen) =>
@@ -870,8 +814,6 @@ public partial class AppUI : MonoBehaviour
         hint.text = text ?? "";
         SetVisible(hint, !string.IsNullOrEmpty(text));
     }
-
-    void OnScaleSliderChanged(ChangeEvent<float> e) => Issue(AdjustCommand.Scale, Mathf.Pow(10f, e.newValue));
 
     void Issue(AdjustCommand command, float value = 0f) => AdjustCommandIssued?.Invoke(command, value);
 
@@ -917,6 +859,7 @@ public partial class AppUI : MonoBehaviour
             bleed.style.bottom = -Mathf.Max(0f, panelSize.y - bottomRight.y);
         }
 
+        ApplyIdentitySafeArea(topLeft.y);
         appliedSafeArea = area;
         appliedScreenSize = new Vector2Int(Screen.width, Screen.height);
     }

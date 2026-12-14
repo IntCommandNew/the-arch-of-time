@@ -7,11 +7,12 @@ using UnityEngine.UIElements;
 /// The quest map of central Iasi (Anywhere mode), drawn with Painter2D from OpenStreetMap data
 /// (Content/IasiMap.json: streets, parks, water, and the names of the main streets and landmarks), in the
 /// manner of an engraved city plan (docs/Design.md): streets cut in ink on paper (the main ones as double
-/// lines), parks in verdigris, water in Prussian blue, a north arrow and a scale bar. Landmarks are small ink
+/// lines), parks in verdigris, water in ultramarine, a north arrow and a scale bar. Landmarks are small ink
 /// rings with their names; the quest's places are among them, looking exactly like the others (user, 21 Nov
 /// 2026: marking only the quest's places gave them away), so the map helps to find a place without saying which
-/// places are the answers. One finger drags, two fingers pinch to zoom, a tap raises Tapped with the place in
-/// metres (x east, y north from the map's south-west corner).
+/// places are the answers. The academy itself (never an answer) is marked apart, as a solid block, the way such
+/// plans print a notable building; its name is always placed first. One finger drags, two fingers pinch to zoom,
+/// a tap raises Tapped with the place in metres (x east, y north from the map's south-west corner).
 /// The map is drawn once on a "plate" that is moved and scaled; the names and the marks (the rings, the guess,
 /// the hint circle) are on layers above it, at a constant size on screen. Names are placed most important first
 /// (landmarks by fame, then the best-known streets) and left out where they would overlap (a landmark's ring
@@ -24,7 +25,11 @@ public partial class QuestMapView : VisualElement
     /// <summary>The map was tapped (not dragged): the spot in metres.</summary>
     public event Action<Vector2> Tapped;
 
+    /// <summary>The view was moved or zoomed (the zoom buttons follow CanZoomIn / CanZoomOut).</summary>
+    public event Action ViewChanged;
+
     const float MaxZoom = 8f;
+    const float ZoomStep = 1.5f;        // one press of a zoom button
     const float TapSlop = 14f;          // panel pixels a finger may move and still tap
 
     static readonly float[] ScaleSteps = { 50f, 100f, 200f, 250f, 500f, 1000f };
@@ -49,7 +54,7 @@ public partial class QuestMapView : VisualElement
     Vector2 place = new Vector2(float.NaN, float.NaN);
 
     // Names, in the order they are placed (most important first)
-    enum NameKind { Landmark, Street }
+    enum NameKind { Academy, Landmark, Street }
 
     class MapName
     {
@@ -67,6 +72,7 @@ public partial class QuestMapView : VisualElement
     readonly List<Rect> taken = new List<Rect>();
     bool namesPending;
     const float RingRadius = 12f;      // a landmark's ring
+    const float AcademyRadius = 20f;    // the academy's block
     const float NameGap = 6f;           // free space kept around each name
     static readonly Vector2 NamePadding = new Vector2(12f, 2f); // .map__name padding, both sides (USS)
 
@@ -145,6 +151,19 @@ public partial class QuestMapView : VisualElement
         Layout(keepCentre: false);
     }
 
+    public bool CanZoomIn => zoom < MaxZoom - 0.01f;
+
+    public bool CanZoomOut => zoom > 1.01f;
+
+    /// <summary>One step in (or out), around the middle of the view.</summary>
+    public void StepZoom(bool zoomIn)
+    {
+        var size = layout.size;
+        if (data == null || size.x <= 0f) return;
+        Vector2 centre = ViewToMetres(size * 0.5f);
+        FocusOn(centre, zoomIn ? zoom * ZoomStep : zoom / ZoomStep);
+    }
+
     public void FocusOn(Vector2 metres, float newZoom)
     {
         zoom = Mathf.Clamp(newZoom, 1f, MaxZoom);
@@ -187,30 +206,58 @@ public partial class QuestMapView : VisualElement
         UpdateScaleBar();
         PlaceNames();
         marks.MarkDirtyRepaint();
+        ViewChanged?.Invoke();
     }
 
     // Names
     void BuildNames()
     {
+        MapName academy = mapNames.Find(name => name.kind == NameKind.Academy);
         foreach (var old in mapNames) old.label.RemoveFromHierarchy();
         mapNames.Clear();
+        if (academy != null) AddName(academy.label.text, NameKind.Academy, academy.metres, 0f, 0f, 0);
         if (data?.labels != null)
         {
             foreach (var name in data.labels)
             {
                 if (string.IsNullOrEmpty(name.t)) continue;
-                AddName(name.t, name.k == 1 ? NameKind.Landmark : NameKind.Street, new Vector2(name.x, name.y),
+                bool english = Localization.Current == Language.English && !string.IsNullOrEmpty(name.e);
+                string text = english ? name.e : name.t;
+                AddName(text, name.k == 1 ? NameKind.Landmark : NameKind.Street, new Vector2(name.x, name.y),
                         name.a, name.l, name.r);
             }
         }
         SortNames();
     }
 
+    /// <summary>The language changed: the landmarks' names follow it (English names where the data has them).</summary>
+    public void RefreshLanguage()
+    {
+        BuildNames();
+        PlaceNames();
+        marks.MarkDirtyRepaint();
+    }
+
+    /// <summary>Marks the academy (metres) with its name; called again, it moves or renames it.</summary>
+    public void SetAcademy(Vector2 metres, string text)
+    {
+        var old = mapNames.Find(name => name.kind == NameKind.Academy);
+        if (old != null)
+        {
+            old.label.RemoveFromHierarchy();
+            mapNames.Remove(old);
+        }
+        AddName(text, NameKind.Academy, metres, 0f, 0f, 0);
+        SortNames();
+        PlaceNames();
+        marks.MarkDirtyRepaint();
+    }
+
     void AddName(string text, NameKind kind, Vector2 metres, float angle, float runMetres, int rank)
     {
         var label = new Label(text) { pickingMode = PickingMode.Ignore };
         label.AddToClassList("map__name");
-        label.AddToClassList(kind == NameKind.Landmark ? "map__name--landmark" : "map__name--street");
+        label.AddToClassList(kind == NameKind.Street ? "map__name--street" : "map__name--landmark");
         label.style.position = Position.Absolute;
         label.style.visibility = Visibility.Hidden;
         label.style.rotate = new Rotate(angle);
@@ -240,6 +287,7 @@ public partial class QuestMapView : VisualElement
         taken.Clear();
         taken.Add(new Rect(size.x - 112f, 0f, 112f, 140f));     // the north arrow
         taken.Add(new Rect(0f, size.y - 112f, 320f, 112f));     // the scale bar
+        taken.Add(new Rect(size.x - 124f, size.y - 228f, 124f, 228f)); // the zoom buttons (USS .map__zoom)
         bool unmeasured = false;
         float pixelsPerMetre = metresToPixels * zoom;
         foreach (var name in mapNames)
@@ -261,16 +309,17 @@ public partial class QuestMapView : VisualElement
             Vector2 s = name.size;
             Rect box;
             Vector2 topLeft;
-            if (name.kind == NameKind.Landmark)
+            if (name.kind != NameKind.Street)
             {
+                float radius = name.kind == NameKind.Academy ? AcademyRadius : RingRadius;
                 // Beside its ring, on the first free side (right, left, above, below); else left out.
-                var ring = new Rect(at.x - RingRadius, at.y - RingRadius, RingRadius * 2f, RingRadius * 2f);
+                var ring = new Rect(at.x - radius, at.y - radius, radius * 2f, radius * 2f);
                 if (!Fits(ring, size) || NameOverlaps(ring))
                 {
                     name.label.style.visibility = Visibility.Hidden;
                     continue;
                 }
-                float gap = RingRadius + NameGap;
+                float gap = radius + NameGap;
                 Span<Vector2> sides = stackalloc Vector2[4];
                 sides[0] = new Vector2(at.x + gap, at.y - s.y * 0.5f);
                 sides[1] = new Vector2(at.x - gap - s.x, at.y - s.y * 0.5f);
@@ -301,7 +350,7 @@ public partial class QuestMapView : VisualElement
                 var bounds = new Vector2(s.x * c + s.y * sn, s.x * sn + s.y * c);
                 box = new Rect(at - bounds * 0.5f, bounds);
             }
-            bool show = name.kind == NameKind.Landmark || Fits(box, size);
+            bool show = name.kind != NameKind.Street || Fits(box, size);
             // A street's name may run a little past its straight stretch, not much further.
             if (show && name.kind == NameKind.Street) show = name.runMetres * pixelsPerMetre >= s.x * 0.8f;
             if (show) show = !NameOverlaps(box);
@@ -468,8 +517,8 @@ public partial class QuestMapView : VisualElement
 
         // No plate fill: the view's paper shows through, and the streets run past the data's edge.
         FillAreas(painter, data.parks, Palette.WithAlpha(Palette.Verdigris, 0.85f));
-        FillAreas(painter, data.water, Palette.WithAlpha(Palette.Prussian, 0.35f));
-        StrokeLines(painter, data.rivers, Palette.WithAlpha(Palette.Prussian, 0.8f), 9f);
+        FillAreas(painter, data.water, Palette.WithAlpha(Palette.Ultramarine, 0.35f));
+        StrokeLines(painter, data.rivers, Palette.WithAlpha(Palette.Ultramarine, 0.8f), 9f);
         if (data.roads == null) return;
         // Engraved streets: main and secondary ones as two ink lines (an ink stroke with paper inside it, all
         // inked first so crossings join), minor ones as a single fine line.
@@ -539,36 +588,21 @@ public partial class QuestMapView : VisualElement
         var painter = context.painter2D;
 
         if (!float.IsNaN(circleCentre.x) && circleRadius > 0f)
-        {
-            Vector2 c = MetresToView(circleCentre);
-            float r = circleRadius * metresToPixels * zoom;
-            painter.fillColor = Palette.WithAlpha(Palette.Rose, 0.35f);
-            painter.strokeColor = Palette.Prussian;
-            painter.lineWidth = 4f;
-            Circle(painter, c, r);
-            painter.Fill();
-            painter.Stroke();
-        }
+            DrawHintCircle(painter, MetresToView(circleCentre), circleRadius * metresToPixels * zoom);
 
         // Earlier misses: small wax crosses, so the same spot is not tried twice.
-        painter.strokeColor = Palette.Wax;
-        painter.lineWidth = 4f;
-        foreach (var miss in misses)
-        {
-            Vector2 c = MetresToView(miss);
-            painter.BeginPath();
-            painter.MoveTo(c + new Vector2(-10f, -10f));
-            painter.LineTo(c + new Vector2(10f, 10f));
-            painter.MoveTo(c + new Vector2(10f, -10f));
-            painter.LineTo(c + new Vector2(-10f, 10f));
-            painter.Stroke();
-        }
+        foreach (var miss in misses) DrawMiss(painter, MetresToView(miss));
 
         // Landmarks: small ink rings, each named beside it (PlaceNames); all alike.
         foreach (var name in mapNames)
         {
-            if (name.kind != NameKind.Landmark || !name.shown) continue;
+            if (name.kind == NameKind.Street || !name.shown) continue;
             Vector2 c = MetresToView(name.metres);
+            if (name.kind == NameKind.Academy)
+            {
+                DrawAcademy(painter, c);
+                continue;
+            }
             painter.fillColor = Palette.Paper;
             Circle(painter, c, RingRadius);
             painter.Fill();
@@ -581,36 +615,92 @@ public partial class QuestMapView : VisualElement
             painter.Fill();
         }
 
-        if (!float.IsNaN(place.x))
-        {
-            // The place: a Prussian blue disc in a paper ring with a fine ink edge, as a plan marks a monument.
-            Vector2 c = MetresToView(place);
-            painter.fillColor = Palette.Ink;
-            Circle(painter, c, 32f);
-            painter.Fill();
-            painter.fillColor = Palette.Paper;
-            Circle(painter, c, 29f);
-            painter.Fill();
-            painter.fillColor = Palette.Prussian;
-            Circle(painter, c, 22f);
-            painter.Fill();
-        }
-
-        if (!float.IsNaN(guess.x))
-        {
-            // The pin: an ink ring with a wax centre, on the tapped spot.
-            Vector2 c = MetresToView(guess);
-            painter.strokeColor = Palette.Ink;
-            painter.lineWidth = 6f;
-            Circle(painter, c, 22f);
-            painter.Stroke();
-            painter.fillColor = Palette.Wax;
-            Circle(painter, c, 10f);
-            painter.Fill();
-        }
+        if (!float.IsNaN(place.x)) DrawPlace(painter, MetresToView(place));
+        if (!float.IsNaN(guess.x)) DrawPin(painter, MetresToView(guess));
 
         DrawNorthArrow(painter);
         DrawScaleBar(painter);
+    }
+
+    // The marks, also drawn by the map's key on the how-the-map-works card (MapKeyGlyph), so both look the same.
+
+    /// The hint circle: rose wash, ultramarine edge.
+    public static void DrawHintCircle(Painter2D painter, Vector2 centre, float radius)
+    {
+        painter.fillColor = Palette.WithAlpha(Palette.Rose, 0.35f);
+        painter.strokeColor = Palette.Ultramarine;
+        painter.lineWidth = 4f;
+        Circle(painter, centre, radius);
+        painter.Fill();
+        painter.Stroke();
+    }
+
+    /// A miss: a small wax cross.
+    public static void DrawMiss(Painter2D painter, Vector2 centre)
+    {
+        painter.strokeColor = Palette.Wax;
+        painter.lineWidth = 4f;
+        painter.BeginPath();
+        painter.MoveTo(centre + new Vector2(-10f, -10f));
+        painter.LineTo(centre + new Vector2(10f, 10f));
+        painter.MoveTo(centre + new Vector2(10f, -10f));
+        painter.LineTo(centre + new Vector2(-10f, 10f));
+        painter.Stroke();
+    }
+
+    /// The place shown: an ultramarine disc in a paper ring with a fine ink edge, as a plan marks a monument.
+    public static void DrawPlace(Painter2D painter, Vector2 centre)
+    {
+        painter.fillColor = Palette.Ink;
+        Circle(painter, centre, 32f);
+        painter.Fill();
+        painter.fillColor = Palette.Paper;
+        Circle(painter, centre, 29f);
+        painter.Fill();
+        painter.fillColor = Palette.Ultramarine;
+        Circle(painter, centre, 22f);
+        painter.Fill();
+    }
+
+    /// The academy: its plan as a solid ink block (two wings and the octagonal bay), cleared of the streets around
+    /// it by a paper edge.
+    public static void DrawAcademy(Painter2D painter, Vector2 centre)
+    {
+        AcademyPlan(painter, centre);
+        painter.strokeColor = Palette.Paper;
+        painter.lineWidth = 8f;
+        painter.lineJoin = LineJoin.Round;
+        painter.Stroke();
+        painter.fillColor = Palette.Ink;
+        painter.Fill();
+    }
+
+    static void AcademyPlan(Painter2D painter, Vector2 c)
+    {
+        painter.BeginPath();
+        painter.MoveTo(c + new Vector2(-20f, -13f));
+        painter.LineTo(c + new Vector2(20f, -13f));
+        painter.LineTo(c + new Vector2(20f, 5f));
+        painter.LineTo(c + new Vector2(9f, 5f));
+        painter.LineTo(c + new Vector2(9f, 9f));
+        painter.LineTo(c + new Vector2(4f, 14f));
+        painter.LineTo(c + new Vector2(-4f, 14f));
+        painter.LineTo(c + new Vector2(-9f, 9f));
+        painter.LineTo(c + new Vector2(-9f, 5f));
+        painter.LineTo(c + new Vector2(-20f, 5f));
+        painter.ClosePath();
+    }
+
+    /// The pin on the tapped spot: an ink ring with a wax centre.
+    public static void DrawPin(Painter2D painter, Vector2 centre)
+    {
+        painter.strokeColor = Palette.Ink;
+        painter.lineWidth = 6f;
+        Circle(painter, centre, 22f);
+        painter.Stroke();
+        painter.fillColor = Palette.Wax;
+        Circle(painter, centre, 10f);
+        painter.Fill();
     }
 
     /// A plan's north arrow in the top-right corner: a lozenge, its north half solid ink.
@@ -686,11 +776,12 @@ public partial class QuestMapView : VisualElement
     }
 
     /// A name (the make_labels script): text, spot in metres, angle on screen, the straight stretch it sits on,
-    /// kind (0 street, 1 landmark) and rank (0 = most important).
+    /// kind (0 street, 1 landmark) and rank (0 = most important); e = a landmark's English name, if it has one
+    /// (names without a good translation, and every street, keep their Romanian form).
     [Serializable]
     class NameData
     {
-        public string t;
+        public string t, e;
         public float x, y, a, l;
         public int k, r;
     }

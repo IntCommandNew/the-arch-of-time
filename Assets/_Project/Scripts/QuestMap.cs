@@ -4,7 +4,8 @@ using UnityEngine;
 
 /// <summary>
 /// Anywhere mode: the map of Iasi where the user points to the riddle's place. A guess within acceptedMetres of
-/// the real place (QuestContent: the stop's real coordinates) is a hit. After 3 misses a big gold circle that
+/// the real place (QuestContent: the stop's real coordinates) is a hit. The first miss brings a written clue above
+/// the map (the stop's clue, made only of what the map shows; it costs nothing more). After 3 misses a circle that
 /// holds the place appears (at a random offset, so each play differs), after 6 a smaller one, moved again, after
 /// 9 the place itself is shown. Misses are saved (GameProgress.Misses), so leaving the map doesn't reset them.
 /// Raises PlaceFound(stop, misses) when the user goes on; QuestFlow turns the misses into the score.
@@ -15,7 +16,8 @@ public class QuestMap : MonoBehaviour
     [Tooltip("Content/IasiMap.json: the map's streets, parks and water (from OpenStreetMap).")]
     [SerializeField] TextAsset mapData;
     [Tooltip("A guess this close to the real place (metres) counts. The academy's site is ~55 m from Colegiul " +
-             "National, but it is never a map target; the stops are ~1 km apart.")]
+             "National and marked on the map: tapping it for that stop's riddle (across the street from the " +
+             "academy) counts, on purpose. The stops are ~1 km apart.")]
     [SerializeField] float acceptedMetres = 150f;
     [SerializeField] float bigCircleMetres = 600f;
     [SerializeField] float smallCircleMetres = 250f;
@@ -51,7 +53,9 @@ public class QuestMap : MonoBehaviour
         ui.MapTapped += OnTapped;
         ui.MapCheckClicked += OnCheck;
         ui.MapBackClicked += OnBack;
-        ui.LanguageChanged += Refresh;
+        ui.LanguageChanged += OnLanguageChanged;
+        ui.MapHelpClicked += OnHelpClicked;
+        ui.MapHelpClosed += OnHelpClosed;
     }
 
     void OnDisable()
@@ -60,7 +64,9 @@ public class QuestMap : MonoBehaviour
         ui.MapTapped -= OnTapped;
         ui.MapCheckClicked -= OnCheck;
         ui.MapBackClicked -= OnBack;
-        ui.LanguageChanged -= Refresh;
+        ui.LanguageChanged -= OnLanguageChanged;
+        ui.MapHelpClicked -= OnHelpClicked;
+        ui.MapHelpClosed -= OnHelpClosed;
     }
 
     void Start() => ui?.LoadMap(mapData);
@@ -77,14 +83,41 @@ public class QuestMap : MonoBehaviour
         found = false;
         PickCircle();
         IsOpen = true;
+        // The academy, as a landmark to find the way by (the second riddle starts from it); never an answer.
+        var academy = QuestBook.Content?.academySite;
+        if (academy != null)
+            ui.SetMapAcademy(ui.MapGeoToMetres(academy.latitude, academy.longitude), Localization.Ui("map.academy"));
         ui.ShowMap(data.pieceName.Text, data.riddle.Text);
         Refresh();
+        if (PlayerPrefs.GetInt(HelpSeenKey, 0) == 0) ShowHelp("first");
+    }
+
+    // How the map works (the card): by itself the first time the map opens, then from the ? on its slip.
+    const string HelpSeenKey = "coach.map.seen";
+
+    void ShowHelp(string from)
+    {
+        ui.ShowMapHelp();
+        Analytics.Capture("map_help_shown", Analytics.Props("from", from));
+    }
+
+    void OnHelpClicked()
+    {
+        if (IsOpen) ShowHelp("help");
+    }
+
+    void OnHelpClosed()
+    {
+        PlayerPrefs.SetInt(HelpSeenKey, 1);
+        PlayerPrefs.Save();
+        Analytics.Capture("map_help_closed");
     }
 
     public void Close()
     {
         if (!IsOpen) return;
         IsOpen = false;
+        ui.HideMapHelp();
         ui.HideMap();
     }
 
@@ -146,18 +179,26 @@ public class QuestMap : MonoBehaviour
         circlePending = circleRadius > 0f;
     }
 
+    void OnLanguageChanged()
+    {
+        if (!IsOpen || data == null) return;
+        ui.SetMapTexts(data.pieceName.Text, data.riddle.Text);
+        Refresh();
+    }
+
     void Refresh() => Refresh(false);
 
     void Refresh(bool focusOnPlace)
     {
         if (!IsOpen || data == null) return;
+        ui.SetMapClue(misses > 0 ? data.clue?.Text : null);
         int worth = GameProgress.ScoreAfterMisses(misses);
         string status, points, check;
         bool canCheck;
         if (found || Revealed)
         {
             status = Localization.Ui(found ? "map.found" : "map.revealed", data.place.Text);
-            points = Localization.Ui("map.points", worth);
+            points = Localization.Ui("map.points", worth, Localization.De(worth));
             check = Localization.Ui("map.collect");
             canCheck = true;
         }
@@ -166,9 +207,10 @@ public class QuestMap : MonoBehaviour
             if (!float.IsNaN(guess.x)) status = Localization.Ui("map.checkHint");
             else if (misses >= MissesPerHint * 2) status = Localization.Ui("map.hintSmall");
             else if (misses >= MissesPerHint) status = Localization.Ui("map.hintBig");
-            else if (misses > 0) status = Localization.Ui("map.miss", MissesPerHint - misses);
+            else if (misses == MissesPerHint - 1) status = Localization.Ui("map.missLast");
+            else if (misses > 0) status = Localization.Ui("map.missClue");
             else status = Localization.Ui("map.tapHint");
-            points = Localization.Ui("map.worth", worth);
+            points = Localization.Ui("map.worth", worth, Localization.De(worth));
             check = Localization.Ui("map.check");
             canCheck = !float.IsNaN(guess.x);
         }
@@ -180,7 +222,7 @@ public class QuestMap : MonoBehaviour
         if (focusOnPlace)
         {
             focus = target;
-            focusZoom = 3f;
+            focusZoom = 4.5f; // close enough to tell Colegiul National from the academy across the street
         }
         else if (circlePending && !float.IsNaN(circle.x))
         {

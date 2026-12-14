@@ -131,11 +131,15 @@ public class Narrator : MonoBehaviour
         source.playOnAwake = false;
         source.loop = false;
         source.spatialBlend = 0f; // a voice in the ear, not a sound in the scene
+        spokenLanguage = Localization.Current;
     }
 
     void OnEnable() => Localization.Changed += ApplyLanguage;
 
     void OnDisable() => Localization.Changed -= ApplyLanguage;
+
+    Language spokenLanguage;    // the language the voice is set to
+    bool interrupted;           // the last language change stopped it in the middle of something
 
     void Start()
     {
@@ -396,9 +400,24 @@ public class Narrator : MonoBehaviour
     /// The language changed: stop reading, set Android's voice to it; the recordings may cover it or not.
     void ApplyLanguage()
     {
+        if (spokenLanguage == Localization.Current) return;
+        spokenLanguage = Localization.Current;
+        interrupted = speaking;
         Stop();
         SetEngineLanguage();
         StateChanged?.Invoke();
+    }
+
+    /// <summary>
+    /// For a script that reads its text again in the new language: sets the voice to it now (whichever of the two
+    /// hears of the change first), and says once whether something was being read (or paused) then.
+    /// </summary>
+    public bool FollowLanguage()
+    {
+        ApplyLanguage();
+        bool was = interrupted;
+        interrupted = false;
+        return was;
     }
 
     void SetEngineLanguage()

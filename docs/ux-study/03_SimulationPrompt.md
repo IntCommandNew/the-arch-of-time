@@ -22,7 +22,7 @@ prompt to the next free number; leave it unchanged to resume an unfinished run.
 
 ---
 
-**This run: `run1`** (results go in `results/run1/`).
+**This run: `run2`** (results go in `results/run2/`; the earlier run, for the comparison in section 6, is `run1`).
 
 You are running a **simulated usability study** of a mobile augmented-reality app, *The Arch of Time*. Real user
 tests will come later; this study is a first filter, so the team can improve the interface and the experience
@@ -40,8 +40,8 @@ file that already exists too.
 1. **Use only the test kit**: everything under `kit/` in the current folder (start with `kit/README.md`). Don't
    look for the app's source code or any other file outside this folder: a real user knows nothing about how the
    app is built, and a simulated user who does will be too forgiving. The only other files you may read are
-   `01_UAIC_Identity.md` and `02_SimilarApps.md`, and only in the synthesis step (section 6), never inside a
-   persona's walkthrough.
+   `01_UAIC_Identity.md`, `02_SimilarApps.md` and the earlier run's results (`results/<earlier run>/`), and only in
+   the synthesis step (section 6), never inside a persona's walkthrough: the personas meet the app fresh.
 2. **Don't change anything** in this folder except writing the result files listed in section 7.
 3. **Stay inside what the kit shows.** If the kit doesn't show what happens after an action, the persona says
    "I don't know what happens now" and you record it as a gap in the kit, never invent the app's behaviour.
@@ -61,7 +61,7 @@ file that already exists too.
      folder (`kit/screens_en/` or `kit/screens_ro/`), each opened **once**. At most **6 more** screenshots per
      persona, only when the text can't answer a question about how a screen looks (size, contrast, what stands
      out). Never open both languages of the same screen, never open `screens_full/`.
-   - **AR photos** (`kit/ar/`): at most 4 per persona.
+   - **AR photos and phone screens** (`kit/ar/`, `kit/phone/`): at most 6 per persona, in all.
    - **Write compactly**: short table cells, no repeating the kit's descriptions back; quote screen words only
      when they are the problem.
 
@@ -97,12 +97,13 @@ screenshots of that language.
 ## 4. What each persona does (the tasks)
 
 **Key screenshots** (open these, once each, from the persona's language folder):
-- Everyone (15): `S03-places`, `S04-settings`, `S05-modes-new`, `S11-story-greeting-1`, `S11c-seal-to-find`,
-  `S13-riddle-1`, `S16-knowledge-1`, `S17b-quiz-answered`, `S20-menu`, `S21-progress`, `S24-finale-1`,
-  `S25-explore-done`, `S26-photo-preview`, `S28-ask`, `S32-ask-answer`.
-- Anywhere personas (P2, P4, P5, P7) add 4: `S09-scan-ground`, `S10-adjust-move`, `S14-map`, `S14d-map-hint-circle`.
-- In Iasi personas (P1, P3, P4, P6) add 4: `S34-guide-far`, `S35d-guide-warmer`, `S36-city-camera-piece`,
-  `S37-city-menu`.
+- Everyone (16): `S03-places`, `S04-settings`, `S05-modes-new`, `S11-story-greeting-1`, `S11c-seal-to-find`,
+  `S13-riddle-1`, `S16-knowledge-1`, `S17b-quiz-answered`, `S18-after-quiz`, `S20-menu`, `S21-progress`,
+  `S24-finale-1`, `S25-explore-done`, `S26-photo-preview`, `S28-ask`, `S32-ask-answer`.
+- Anywhere personas (P2, P4, P5, P7) add 5: `S08b-coach-place`, `S10f-adjust-options`, `S10-adjust-move`,
+  `S14h-map-help`, `S14c-map-miss`.
+- In Iasi personas (P1, P3, P4, P6) add 5: `S34-guide-far`, `S35d-guide-warmer`, `S35f-guide-answer-shown`,
+  `S36c-city-finding`, `S37-city-menu`.
 
 Each persona attempts, in this order, as far as they would really get (a persona may give up: record where and
 why; then continue from the next task as if someone had helped, and say so):
@@ -153,8 +154,8 @@ After the walkthrough, each persona answers, in their own voice:
 
 ## 6. The synthesis (after all personas are done)
 
-Do this yourself, not in a sub-agent. Read the seven persona files, `kit/flow.md` and the two documents named
-below; **open at most 10 screenshots** (half-size, one language) for the expert checks, and only where the persona
+Do this yourself, not in a sub-agent. Read the seven persona files, `kit/flow.md`, the two documents named
+below and the earlier run's `findings.md` and `summary.md` (step 6.6); **open at most 10 screenshots** (half-size, one language) for the expert checks, and only where the persona
 files disagree or the text can't settle a question.
 
 1. **Merge** the personas' findings: the same problem seen by several personas becomes one finding listing all of
@@ -184,6 +185,12 @@ files disagree or the text can't settle a question.
 5. **Check against the university's identity**: read `01_UAIC_Identity.md` and list where the
    screens agree or disagree with it (name, colours, type, logos, photos). Don't judge the period look itself:
    report, the team decides.
+6. **Compare with the earlier run** (named at the top; skip this step if there is none). Read only its
+   `findings.md` and `summary.md`. For each of its findings, say whether this run shows it **fixed**, **improved**,
+   **still there** or **not tested** (the kit doesn't show it), with the evidence from this run (screen IDs, persona
+   IDs). Then list this run's **new** findings (not in the earlier run), and compare the average simulated SUS and
+   each persona's. Remember the app changed between the runs (fixes and new features) and the kit was rebuilt: a
+   change can come from the app or from the kit.
 
 ## 7. What to write (the result files)
 
@@ -215,6 +222,9 @@ Create this run's folder, `results/<this run>/` (if it isn't there), and write:
    real user test can answer, and a proposed order of fixes.
 7. **`kit-gaps.md`**: everything the personas couldn't judge because the kit didn't show it, so the kit can be
    improved before the next run.
+8. **`vs-earlier-run.md`** (when there is an earlier run): the results of step 6.6: a table of the earlier
+   findings (number, title, status, evidence), the new findings, the SUS comparison. `summary.md` gets a short
+   paragraph on it too.
 
 When everything is written, print the path of `summary.md` and its top 10 findings, and stop. Don't start fixing
 anything.

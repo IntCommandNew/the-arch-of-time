@@ -78,9 +78,14 @@ public class ARStartupGate : MonoBehaviour
 
     public Status CurrentStatus { get; private set; } = Status.Starting;
     /// <summary>While Starting: what the gate is waiting for.</summary>
-    public string Detail { get; private set; } = "";
-    public string BlockedTitle { get; private set; } = "";
-    public string BlockedMessage { get; private set; } = "";
+    public string Detail => detailKey == null ? "" : Localization.Ui(detailKey);
+    public string BlockedTitle => blockedTitleKey == null ? "" : Localization.Ui(blockedTitleKey);
+    public string BlockedMessage => blockedMessage == null ? "" : blockedMessage();
+
+    // Which text, not the text itself: read in the language of the moment (it can change while a card shows).
+    string detailKey, blockedTitleKey;
+    Func<string> blockedMessage;
+
     public bool CanRetry { get; private set; }
     public bool CanOpenSettings { get; private set; }
     public bool CanClose { get; private set; }
@@ -194,13 +199,13 @@ public class ARStartupGate : MonoBehaviour
         //    can list everything that's missing.
         if (WantsAR && !HasCamera())
         {
-            SetStarting(Localization.Ui("gate.waitCamera"));
+            SetStarting("gate.waitCamera");
             yield return Ask(new[] { Permission.Camera }, Permission.Camera);
         }
 
         if (!HasPreciseLocation())
         {
-            SetStarting(Localization.Ui("gate.waitLocation"));
+            SetStarting("gate.waitLocation");
             // Android 12+ ignores a request for precise location on its own: ask for both.
             yield return Ask(new[] { Permission.FineLocation, Permission.CoarseLocation }, Permission.FineLocation);
         }
@@ -208,8 +213,7 @@ public class ARStartupGate : MonoBehaviour
         if (!HasNeededPermissions())
         {
             SetBlocked(WantsAR ? "permissions" : "location",
-                Localization.Ui(WantsAR ? "gate.permissionsNeeded" : "gate.locationNeeded"),
-                MissingPermissionsMessage(),
+                WantsAR ? "gate.permissionsNeeded" : "gate.locationNeeded", MissingPermissionsMessage,
                 canRetry: true, canOpenSettings: true, canClose: false);
             running = null;
             yield break;
@@ -223,14 +227,14 @@ public class ARStartupGate : MonoBehaviour
         }
 
         // 2. ARCore support and installation (Google Play Services for AR).
-        SetStarting(Localization.Ui("gate.checkingARCore"));
+        SetStarting("gate.checkingARCore");
         if (ARSession.state == ARSessionState.None || ARSession.state == ARSessionState.CheckingAvailability)
             yield return ARSession.CheckAvailability();
 
         if (ARSession.state == ARSessionState.Unsupported)
         {
-            SetBlocked("ar_not_supported", Localization.Ui("gate.notSupported.title"),
-                Localization.Ui("gate.notSupported.text"),
+            SetBlocked("ar_not_supported", "gate.notSupported.title",
+                () => Localization.Ui("gate.notSupported.text"),
                 canRetry: false, canOpenSettings: false, canClose: false);
             running = null;
             yield break;
@@ -238,12 +242,12 @@ public class ARStartupGate : MonoBehaviour
 
         if (ARSession.state == ARSessionState.NeedsInstall)
         {
-            SetStarting(Localization.Ui("gate.installing"));
+            SetStarting("gate.installing");
             yield return ARSession.Install();
             if (ARSession.state == ARSessionState.NeedsInstall || ARSession.state == ARSessionState.Unsupported)
             {
-                SetBlocked("play_services_for_ar", Localization.Ui("gate.playServices.title"),
-                    Localization.Ui("gate.playServices.text"),
+                SetBlocked("play_services_for_ar", "gate.playServices.title",
+                    () => Localization.Ui("gate.playServices.text"),
                     canRetry: true, canOpenSettings: false, canClose: false);
                 running = null;
                 yield break;
@@ -348,10 +352,10 @@ public class ARStartupGate : MonoBehaviour
         if (arSessionObject != null) arSessionObject.SetActive(false);
 
         CurrentStatus = Status.PermissionsLost;
-        Detail = "";
-        BlockedTitle = Localization.Ui("gate.removed.title");
+        detailKey = null;
+        blockedTitleKey = "gate.removed.title";
         Analytics.Capture("ar_blocked", Analytics.Props("reason", "permission_revoked"));
-        BlockedMessage = Localization.Ui("gate.removed.text");
+        blockedMessage = () => Localization.Ui("gate.removed.text");
         CanRetry = false;
         CanOpenSettings = false;
         CanClose = true;
@@ -395,38 +399,38 @@ public class ARStartupGate : MonoBehaviour
     }
 
     // Status reporting
-    void SetStarting(string detail)
+    void SetStarting(string key)
     {
         CurrentStatus = Status.Starting;
-        Detail = detail;
+        detailKey = key;
         StatusChanged?.Invoke(this);
     }
 
-    void SetBlocked(string reason, string title, string message, bool canRetry, bool canOpenSettings,
+    void SetBlocked(string reason, string titleKey, Func<string> message, bool canRetry, bool canOpenSettings,
                     bool canClose)
     {
         Analytics.Capture("ar_blocked", Analytics.Props("reason", reason));
         CurrentStatus = Status.Blocked;
-        BlockedTitle = title;
-        BlockedMessage = message;
+        blockedTitleKey = titleKey;
+        blockedMessage = message;
         CanRetry = canRetry;
         CanOpenSettings = canOpenSettings;
         CanClose = canClose;
-        Debug.Log($"[ARStartupGate] Blocked: {title}");
+        Debug.Log($"[ARStartupGate] Blocked: {BlockedTitle}");
         StatusChanged?.Invoke(this);
     }
 
     void SetLocationReady()
     {
         CurrentStatus = Status.LocationReady;
-        Detail = "";
+        detailKey = null;
         StatusChanged?.Invoke(this);
     }
 
     void SetRunning()
     {
         CurrentStatus = Status.Running;
-        Detail = "";
+        detailKey = null;
         nextPermissionCheck = Time.unscaledTime + permissionCheckInterval;
         StatusChanged?.Invoke(this);
         onARStarted?.Invoke();

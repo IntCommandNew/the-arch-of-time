@@ -8,7 +8,7 @@ using UnityEngine.UIElements;
 ///     ring is a compass: the cardinal points stand outside it, turning as the phone turns, and a needle in ink
 ///     on the ring points where the target is, from where the phone points.
 ///   - Near: the ring alone; warmer / colder is written inside it.
-///   - Arrived: the ring is printed solid in Prussian blue.
+///   - Arrived: the ring is printed solid in ultramarine.
 /// The needle and the cardinal points turn smoothly, like a damped compass: the heading comes every frame (Turn)
 /// and jitters a little, so what is drawn eases towards it (the shorter way round).
 /// </summary>
@@ -122,6 +122,9 @@ public partial class GuideDial : VisualElement
         return true;
     }
 
+    /// <summary>The cardinal points' letters in the current language.</summary>
+    public void RefreshLanguage() => PlaceCardinals();
+
     // The cardinal points just outside the ring, where the plan's compass rose has them.
     void PlaceCardinals()
     {
@@ -159,7 +162,7 @@ public partial class GuideDial : VisualElement
         if (look == Look.Arrived)
         {
             // The band between the two rings printed solid.
-            p.strokeColor = Palette.Prussian;
+            p.strokeColor = Palette.Ultramarine;
             p.lineWidth = outer - inner;
             p.BeginPath();
             p.Arc(center, (outer + inner) * 0.5f, Angle.Degrees(0f), Angle.Degrees(360f));

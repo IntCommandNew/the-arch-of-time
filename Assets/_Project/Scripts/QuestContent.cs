@@ -60,6 +60,7 @@ public class QuestContent
         public LocalizedText chapter;
         public LocalizedText pieceName;
         public LocalizedText riddle;
+        public LocalizedText clue;    // Anywhere: shown above the map after the first wrong try (not read aloud)
         public LocalizedText[] knowledge;
         public Question[] quiz;
         public SecretCard secret;

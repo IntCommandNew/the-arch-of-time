@@ -172,25 +172,25 @@ MonoBehaviour:
     clip: {fileID: 8300000, guid: f9c86a9fa1619de469fea01a2e21e407, type: 3}
   - role: 0
     language: 0
-    text: "Colegiul Na\u021Bional"
-    clip: {fileID: 8300000, guid: 84bbdd41d0727f044beeaf7657330ac9, type: 3}
+    text: The National College
+    clip: {fileID: 8300000, guid: 2baf8ba26b3eca54e92e62f3a2670493, type: 3}
   - role: 0
     language: 0
-    text: "The academy soon outgrew the Cazimir houses. In June 1837 it bought the
-      building across the street, the Voinescu houses, which stood where Colegiul
-      Na\u021Bional stands today. In 1838 the boarding school, the stores, the kitchen
+    text: The academy soon outgrew the Cazimir houses. In June 1837 it bought the
+      building across the street, the Voinescu houses, which stood where the National
+      College stands today. In 1838 the boarding school, the stores, the kitchen
       and the administration moved there, while the courses, the library and the
       cabinets of physics, mathematics and natural history stayed in the Cazimir
-      houses."
-    clip: {fileID: 8300000, guid: 4c34752de0d9c5f4084b7f7d573f2016, type: 3}
+      houses.
+    clip: {fileID: 8300000, guid: ffa0c026d272eef4f8c69491dc265e2e, type: 3}
   - role: 0
     language: 0
     text: "In 1845 and 1846 the rooms were shared out again: the gymnasium classes
       and the faculties moved into the Voinescu houses, and 120 boarding students
-      lived in the Cazimir houses. Today's Colegiul Na\u021Bional, built between
-      1890 and 1894, sees itself as the descendant of the Vasilian Gymnasium and
-      of the Academia Mih\u0103ilean\u0103."
-    clip: {fileID: 8300000, guid: 9938eaf91fcd8414ca28e6b34140dda8, type: 3}
+      lived in the Cazimir houses. Today's National College, built between 1890 and
+      1894, sees itself as the descendant of the Vasilian Gymnasium and of the Academia
+      Mih\u0103ilean\u0103."
+    clip: {fileID: 8300000, guid: 2b723d24170e0ef43b82e0d3a4a77786, type: 3}
   - role: 0
     language: 0
     text: Which houses did the academy buy across the street in 1837?
@@ -209,9 +209,9 @@ MonoBehaviour:
     clip: {fileID: 8300000, guid: 5a6f927353d2814499986ab26373d2bd, type: 3}
   - role: 0
     language: 0
-    text: "The Voinescu houses were bought in June 1837, on the site of today's Colegiul
-      Na\u021Bional."
-    clip: {fileID: 8300000, guid: 02eef7bc3a6a870469527f5ea22bf748, type: 3}
+    text: The Voinescu houses were bought in June 1837, on the site of today's National
+      College.
+    clip: {fileID: 8300000, guid: 5c1e68db7cd968c458b0dc016694f591, type: 3}
   - role: 0
     language: 0
     text: What moved into the new building in 1838?
@@ -243,9 +243,9 @@ MonoBehaviour:
     clip: {fileID: 8300000, guid: c7d8fb61b94c755488cef0c727cece98, type: 3}
   - role: 0
     language: 0
-    text: "Colegiul Na\u021Bional was built there between 1890 and 1894, and it counts
-      the academy among its ancestors."
-    clip: {fileID: 8300000, guid: f912503bcdf9811489d18f27862d8c58, type: 3}
+    text: The National College was built there between 1890 and 1894, and it counts
+      the academy among its ancestors.
+    clip: {fileID: 8300000, guid: d0ac31c3161b4064588a6465c967815b, type: 3}
   - role: 0
     language: 0
     text: The street of the arch
@@ -268,8 +268,8 @@ MonoBehaviour:
     clip: {fileID: 8300000, guid: e42f719a4503369429df9d3516f36577, type: 3}
   - role: 0
     language: 0
-    text: "The arch replica in Parcul Expozi\u021Biei"
-    clip: {fileID: 8300000, guid: 3943c5dd083a9b0429d6c0396c56e6e9, type: 3}
+    text: The arch replica in Exhibition Park
+    clip: {fileID: 8300000, guid: 53cd595576d01a14cb45ded6eb5eb5f3, type: 3}
   - role: 0
     language: 0
     text: To join the academy's two buildings across the street, Gheorghe Asachi
@@ -279,11 +279,11 @@ MonoBehaviour:
     clip: {fileID: 8300000, guid: ab77b8085da568a40afec7befe388e56, type: 3}
   - role: 0
     language: 0
-    text: "Built of carved stone, the arch was finished in September 1845. It was
+    text: 'Built of carved stone, the arch was finished in September 1845. It was
       more than an ornament: it gave the academy a passage over the street between
       its two houses. In 1936 a smaller replica of the arch was built for an exhibition
-      here, in Parcul Expozi\u021Biei, and it still stands."
-    clip: {fileID: 8300000, guid: 401a6031c0a03a246a201cb345876fbd, type: 3}
+      here, in Exhibition Park, and it still stands.'
+    clip: {fileID: 8300000, guid: 9250282a3a48954468c2a8e0728184ef, type: 3}
   - role: 0
     language: 0
     text: Who proposed building the arch?
@@ -515,9 +515,9 @@ MonoBehaviour:
   - role: 0
     language: 0
     text: "The academy is gone, but it lives on. Its higher courses became the University
-      of Ia\u0219i, its lower classes the Colegiul Na\u021Bional. Every student in
-      Ia\u0219i walks in its footsteps. Thank you for rebuilding its story."
-    clip: {fileID: 8300000, guid: 9e75d989cf2d1c34bb8fe90764b981e6, type: 3}
+      of Ia\u0219i, its lower classes the National College. Every student in Ia\u0219i
+      walks in its footsteps. Thank you for rebuilding its story."
+    clip: {fileID: 8300000, guid: 62d016bc333915a4d9920464bcddc4c4, type: 3}
   - role: 1
     language: 0
     text: A letter from the prince

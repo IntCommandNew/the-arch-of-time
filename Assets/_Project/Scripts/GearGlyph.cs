@@ -4,7 +4,8 @@ using UnityEngine.UIElements;
 /// <summary>
 /// The settings gear (docs/Design.md, Settings page): printed solid in ink, like a type ornament, with eight square
 /// teeth and a round hole cut through to the paper (so it shows the pressed paper behind it too).
-/// Drawn in a 100 x 100 box scaled to the element's width; give the element a square size in USS.
+/// Drawn in a 100 x 100 box scaled to the element's width; give the element a square size in USS. Printed in the
+/// element's colour (USS `color`).
 /// </summary>
 [UxmlElement]
 public partial class GearGlyph : VisualElement
@@ -28,7 +29,7 @@ public partial class GearGlyph : VisualElement
         if (s <= 0f) return;
         var centre = new Vector2(50f, 50f) * s;
         var p = context.painter2D;
-        p.fillColor = Palette.Ink;
+        p.fillColor = resolvedStyle.color; // ink on paper, silver on the identity band (MainUI.uss .gear)
 
         // The wheel and its teeth: one outline, tooth by tooth.
         p.BeginPath();

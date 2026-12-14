@@ -64,6 +64,12 @@ public class QuestFlow : MonoBehaviour
     int rightAnswers;
     bool quizRetried;           // the missed quiz of this stop was already offered once more
     int rightSlot;              // where the right answer is on screen
+    int chosenSlot = -1;        // the answer tapped (-1: not answered yet)
+    bool headphonesNote;        // the open greeting says the story is read aloud
+    bool restNote;              // the open greeting says the phone can be lowered to read or listen
+    const string RestNoteKey = "Quest.RestNoteShown";
+    bool retranslating;         // the open card is shown again in a new language (nothing else happens again)
+    bool readAgain;             // while retranslating: the voice was reading the card, so it starts it again
     readonly List<int> order = new List<int>(); // screen slot -> answer index in the content
 
 
@@ -159,20 +165,40 @@ public class QuestFlow : MonoBehaviour
         return -1;
     }
 
-    /// <summary>In Iasi: what the guide screen shows (the title and the riddle or instruction).</summary>
-    public void GetGuideTexts(out string title, out string riddle)
+    /// <summary>
+    /// In Iasi: what the guide screen shows: the title, the riddle or instruction, the riddle's answer (null until
+    /// it was asked for) and whether it can still be asked for.
+    /// </summary>
+    public void GetGuideTexts(out string title, out string riddle, out string answer, out bool canShowAnswer,
+                              out string mapLabel)
     {
+        answer = null;
+        canShowAnswer = false;
         var phase = GameProgress.Phase(GameMode.InCity);
         int stop = GameProgress.CurrentStop(GameMode.InCity);
         if (phase == QuestPhase.Welcome || stop < 0 || Content == null)
         {
-            title = Localization.Ui("guide.academy");
+            title = mapLabel = Localization.Ui("guide.academy");
             riddle = Localization.Ui(phase == QuestPhase.Welcome ? "guide.academyText" : "guide.returnText");
             return;
         }
         var data = Content.stops[stop];
         title = data.pieceName.Text;
         riddle = data.riddle.Text;
+        mapLabel = data.place.Text;
+        if (phase != QuestPhase.Riddle) return; // the piece is found: the story names the place
+        canShowAnswer = !GameProgress.AnswerShown(GameMode.InCity, stop);
+        if (canShowAnswer) mapLabel = null; // a map would give the answer away
+        else answer = Localization.Ui("guide.answer", data.place.Text);
+    }
+
+    /// <summary>In Iasi, the guide's "Show the answer": the riddle's place is named from now on (no penalty).</summary>
+    public void ShowRiddleAnswer()
+    {
+        if (GameProgress.Phase(GameMode.InCity) != QuestPhase.Riddle) return;
+        int stop = GameProgress.CurrentStop(GameMode.InCity);
+        GameProgress.MarkAnswerShown(GameMode.InCity, stop);
+        Analytics.Capture("riddle_answer_shown", Analytics.Props("stop", stop));
     }
 
     /// <summary>
@@ -242,6 +268,14 @@ public class QuestFlow : MonoBehaviour
         Mode = mode;
         Analytics.Capture("progress_opened");
         narrator?.Stop();
+        ShowRegister();
+        Changed?.Invoke();
+    }
+
+    /// The register's texts, in the current language (on opening it, and when the language changes).
+    void ShowRegister()
+    {
+        var mode = Mode;
         var stops = new ProgressStop[GameProgress.PieceCount];
         int current = GameProgress.CurrentStop(mode);
         for (int i = 0; i < stops.Length; i++)
@@ -257,7 +291,7 @@ public class QuestFlow : MonoBehaviour
             int points = GameProgress.Score(mode, i);
             if (mode == GameMode.Free && points >= 0)
                 status = (string.IsNullOrEmpty(status) ? "" : status + "\n") +
-                         Localization.Ui("progress.points", points);
+                         Localization.Ui("progress.points", points, Localization.De(points));
             stops[i] = new ProgressStop
             {
                 label = Localization.Ui("progress.stop", i + 1),
@@ -271,11 +305,14 @@ public class QuestFlow : MonoBehaviour
             ? Localization.Ui("progress.score", GameProgress.TotalScore(mode),
                               GameProgress.MaxStopScore * GameProgress.PieceCount)
             : null;
+        // The note at the register's foot: how points are earned (Anywhere) or that there are none (In Iasi), then
+        // how seals are earned (UX study F28).
+        string note = Localization.Ui(mode == GameMode.Free ? "progress.howPoints" : "progress.noPoints") + "\n" +
+                      Localization.Ui("progress.howSeals");
         ui.ShowProgress(i => GameProgress.IsCollected(mode, i), i => GameProgress.SealFound(mode, i),
             Localization.Ui("explore.count", GameProgress.CollectedCount(mode), GameProgress.PieceCount),
             Localization.Ui("progress.seals", GameProgress.SealsFoundCount(mode), GameProgress.SealCount),
-            score, stops);
-        Changed?.Invoke();
+            score, stops, note);
     }
 
     // The quest's next step
@@ -338,13 +375,28 @@ public class QuestFlow : MonoBehaviour
         greetedThisVisit = true;
         var greeting = Content.greeting;
         // The very first greeting also says the story is read aloud (once, and only while the voice is on).
-        string note = null;
-        if (narrator != null && narrator.On && PlayerPrefs.GetInt(HeadphonesKey, 0) == 0)
+        if (!retranslating)
         {
-            note = Localization.Ui("quest.headphones");
-            PlayerPrefs.SetInt(HeadphonesKey, 1);
-            PlayerPrefs.Save();
+            headphonesNote = narrator != null && narrator.On && PlayerPrefs.GetInt(HeadphonesKey, 0) == 0;
+            if (headphonesNote)
+            {
+                PlayerPrefs.SetInt(HeadphonesKey, 1);
+                PlayerPrefs.Save();
+            }
         }
+        string note = headphonesNote ? Localization.Ui("quest.headphones") : null;
+        // ...and the very first greeting of a visitor says the arm can rest (UX study F20), once in all modes.
+        if (!retranslating)
+        {
+            restNote = PlayerPrefs.GetInt(RestNoteKey, 0) == 0;
+            if (restNote)
+            {
+                PlayerPrefs.SetInt(RestNoteKey, 1);
+                PlayerPrefs.Save();
+            }
+        }
+        if (restNote)
+            note = note == null ? Localization.Ui("quest.restNote") : note + " " + Localization.Ui("quest.restNote");
         Open(Card.Greeting, -1, greeting.speaker.Text, greeting.title.Text,
              Mode == GameMode.Free && greeting.textFree != null ? greeting.textFree.Text : greeting.text.Text, note,
              Localization.Ui("common.continue"), seal: false);
@@ -368,8 +420,10 @@ public class QuestFlow : MonoBehaviour
     {
         var data = Content.stops[stop];
         string primary = Localization.Ui(Mode == GameMode.Free ? "quest.riddleMap" : "quest.riddleWalk");
+        // In Iasi the compass leads to the place anyway: say what the riddle is for (a line that isn't read aloud).
+        string aside = Mode == GameMode.InCity ? Localization.Ui("quest.riddleAside") : null;
         Open(Card.Riddle, stop, Localization.Ui("quest.riddleKicker"), data.pieceName.Text, data.riddle.Text, null,
-             primary, seal: false);
+             primary, seal: false, aside: aside);
     }
 
     void ShowKnowledge(int stop, int pageIndex, bool reread)
@@ -431,13 +485,13 @@ public class QuestFlow : MonoBehaviour
     }
 
     void Open(Card kind, int stop, string kicker, string title, string body, string pageText, string primary,
-              bool seal)
+              bool seal, string aside = null)
     {
         ui.HideQuiz();
         card = kind;
         cardStop = stop;
-        TrackCard(kind, stop, kind == Card.Knowledge ? page : 0);
-        ui.ShowSheet(kicker, title, body, pageText, primary, seal);
+        if (!retranslating) TrackCard(kind, stop, kind == Card.Knowledge ? page : 0);
+        ui.ShowSheet(kicker, title, body, pageText, primary, seal, aside);
         RefreshVoiceButton(); // the UI may have been rebuilt since (e.g. a style re-import in the Editor)
         // The title is read once: not for the greeting, nor again on the knowledge pages after the first.
         bool readTitle = !string.IsNullOrEmpty(title) && kind != Card.Greeting &&
@@ -643,18 +697,13 @@ public class QuestFlow : MonoBehaviour
     {
         ui.HideSheet();
         card = Card.Quiz;
-        TrackCard(Card.Quiz, cardStop, question);
         var stopData = Content.stops[cardStop];
         var q = stopData.quiz[question];
-        // Shuffle the answers; the content lists the right one first.
-        order.Clear();
-        for (int i = 0; i < q.answers.Length; i++) order.Add(i);
-        for (int i = order.Count - 1; i > 0; i--)
+        if (!retranslating)
         {
-            int j = UnityEngine.Random.Range(0, i + 1);
-            (order[i], order[j]) = (order[j], order[i]);
+            TrackCard(Card.Quiz, cardStop, question);
+            ShuffleAnswers(q.answers.Length);
         }
-        rightSlot = order.IndexOf(0);
         var texts = new string[order.Count];
         for (int i = 0; i < texts.Length; i++) texts[i] = q.answers[order[i]].Text;
         ui.ShowQuizQuestion(Localization.Ui("quiz.counter", question + 1, stopData.quiz.Length), q.question.Text,
@@ -667,19 +716,40 @@ public class QuestFlow : MonoBehaviour
         Changed?.Invoke();
     }
 
+    /// The answers' order on screen; the content lists the right one first.
+    void ShuffleAnswers(int count)
+    {
+        order.Clear();
+        for (int i = 0; i < count; i++) order.Add(i);
+        for (int i = order.Count - 1; i > 0; i--)
+        {
+            int j = UnityEngine.Random.Range(0, i + 1);
+            (order[i], order[j]) = (order[j], order[i]);
+        }
+        rightSlot = order.IndexOf(0);
+        chosenSlot = -1;
+    }
+
     void OnAnswerChosen(int slot)
     {
         if (card != Card.Quiz) return;
-        var stopData = Content.stops[cardStop];
-        var q = stopData.quiz[question];
         bool right = slot == rightSlot;
         if (right) rightAnswers++;
+        chosenSlot = slot;
         Analytics.Capture("quiz_answered", Analytics.Props("stop", cardStop, "question", question,
             "correct", right, "seconds", Analytics.SecondsSince(cardSince)));
-        string verdict = Localization.Ui(right ? "quiz.right" : "quiz.wrong");
+        ShowAnswer();
+    }
+
+    /// The chosen answer's outcome: the marks, the verdict and why.
+    void ShowAnswer()
+    {
+        var stopData = Content.stops[cardStop];
+        var q = stopData.quiz[question];
+        string verdict = Localization.Ui(chosenSlot == rightSlot ? "quiz.right" : "quiz.wrong");
         string feedback = verdict + " " + q.explanation.Text;
         bool last = question == stopData.quiz.Length - 1;
-        ui.ShowQuizAnswer(slot, rightSlot, feedback,
+        ui.ShowQuizAnswer(chosenSlot, rightSlot, feedback,
             Localization.Ui(last ? "quiz.seeResult" : "quiz.nextQuestion"));
         Speak(VoiceRole.Narrator, verdict, q.explanation.Text);
     }
@@ -695,19 +765,29 @@ public class QuestFlow : MonoBehaviour
             return;
         }
         ui.HideQuiz();
-        int total = stopData.quiz.Length;
-        bool perfect = rightAnswers == total;
-        Analytics.Capture("quiz_result", Analytics.Props("stop", cardStop, "right", rightAnswers, "total", total,
-            "retry", quizRetried));
+        Analytics.Capture("quiz_result", Analytics.Props("stop", cardStop, "right", rightAnswers,
+            "total", stopData.quiz.Length, "retry", quizRetried));
         card = Card.QuizResult;
         TrackCard(Card.QuizResult, cardStop, 0);
+        ShowQuizResult();
+    }
+
+    void ShowQuizResult()
+    {
+        var stopData = Content.stops[cardStop];
+        int total = stopData.quiz.Length;
+        bool perfect = rightAnswers == total;
         bool offerRetry = !perfect && !quizRetried; // one more try, then the seal stays hidden
         string body = Localization.Ui(
             perfect ? "quiz.perfect" : offerRetry ? "quiz.notPerfectRetry" : "quiz.notPerfect");
         string title = Localization.Ui("quiz.resultTitle", rightAnswers, total);
+        // A stop is done (not before a retry, not before the finale): a good moment to rest the arm (UX study F20).
+        bool lastStop = cardStop >= Content.stops.Length - 1;
+        string aside = offerRetry || lastStop ? null
+            : Localization.Ui(Mode == GameMode.InCity ? "quest.breakCity" : "quest.breakFree");
         ui.ShowSheet(stopData.chapter.Text, title, body, null,
             Localization.Ui(perfect ? "quiz.findSeal" : offerRetry ? "quiz.tryAgain" : "common.continue"),
-            seal: false);
+            seal: false, aside: aside);
         Speak(VoiceRole.Narrator, title, body);
         Changed?.Invoke();
     }
@@ -770,6 +850,8 @@ public class QuestFlow : MonoBehaviour
     {
         speechRole = role;
         speech = lines;
+        // The same card in another language: read again only if the voice was in the middle of it.
+        if (retranslating && !readAgain) return;
         speechUnread = narrator != null && !narrator.On;
         narrator?.Speak(role, lines);
     }
@@ -796,17 +878,43 @@ public class QuestFlow : MonoBehaviour
     void RefreshVoiceButton()
     {
         if (ui == null || narrator == null) return;
-        // The button names what a tap does (turn the voice off / on, or download it), not the current state.
+        // A speaker on or struck through (the voice's state, like the phone's own sound icons); when the phone's
+        // voice must be downloaded first, the words "Download the voice" (no icon says that).
         bool missing = narrator.On && narrator.State == Narrator.VoiceState.MissingData;
-        string text = missing ? Localization.Ui("voice.download")
-            : Localization.Ui(narrator.On ? "voice.turnOff" : "voice.turnOn");
-        ui.SetVoice(text);
+        ui.SetVoice(narrator.On, missing ? Localization.Ui("voice.download") : null);
     }
 
+    /// The language changed (the gear is over the cards too): what is open is shown again in the new one.
     void OnLanguageChanged()
     {
+        readAgain = narrator != null && narrator.FollowLanguage();
+        retranslating = true;
+        ShowCardAgain();
+        if (ui.IsProgressOpen) ShowRegister();
+        retranslating = false;
         RefreshVoiceButton();
         Changed?.Invoke();
+    }
+
+    /// The open card, as it is now (the same page, the same question and its answer), in the current language.
+    void ShowCardAgain()
+    {
+        if (Content == null) return;
+        switch (card)
+        {
+            case Card.Greeting: ShowGreeting(); break;
+            case Card.SealIntro: ShowSealIntro(); break;
+            case Card.Secret: ShowSecret(cardStop); break;
+            case Card.Riddle: ShowRiddle(cardStop); break;
+            case Card.Knowledge: ShowKnowledge(cardStop, page, rereading); break;
+            case Card.Quiz:
+                ShowQuestion();
+                if (chosenSlot >= 0) ShowAnswer();
+                break;
+            case Card.QuizResult: ShowQuizResult(); break;
+            case Card.Finale:
+            case Card.Letter: ShowFinale(page); break;
+        }
     }
 
     // Finale visuals
@@ -814,7 +922,7 @@ public class QuestFlow : MonoBehaviour
     /// (the academy and the arch come back, as a memory). ArchModel animates each; nothing pops.
     void PlayFinaleStep(int step)
     {
-        if (archModel == null) return;
+        if (archModel == null || retranslating) return;
         switch (step)
         {
             case 0: archModel.FinaleArchStands(); break;

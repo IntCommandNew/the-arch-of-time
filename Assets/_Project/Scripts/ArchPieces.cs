@@ -17,9 +17,12 @@ public enum ItemKind
 /// its own middle; a seal is the wax seal model (Models/Seal/seal.fbx, its stamped face +Z towards the user),
 /// sized the same way. (Primitives stand in only if a model is missing.)
 ///
-/// Spawn(kind, index): the item appears at a random spot 1.5 to 4 m around the user, in any direction (also
-/// behind), floating ~1 m above the detected floor and anchored in AR so it stays put. It slowly turns and
-/// bobs. The centre of the screen is the aim: when it is on the item within reach, it lights up (IsAimed) and
+/// Spawn(kind, index): the item appears at a random spot minDistance to maxDistance around the user, in any
+/// direction (also behind), floating ~1 m above the detected floor and anchored in AR so it stays put. It keeps
+/// clear of walls (UX study F20): a direction blocked by a detected wall or a depth point nearer than the spot
+/// is skipped; if every one is blocked, the item comes closer (closestDistance at least), on the side with the
+/// most room. It slowly turns and bobs. The centre of the screen is the aim: when it is on the item within
+/// reach, it lights up (IsAimed) and
 /// Collect() takes it (it spins away). One item is out at a time. A collected piece is saved per mode
 /// (GameProgress); a collected seal only raises ItemCollected (QuestFlow saves it with its secret).
 ///
@@ -65,6 +68,10 @@ public class ArchPieces : MonoBehaviour
     [Tooltip("How far from the user an item appears (metres; user, 21 Nov 2026: closer, for small rooms).")]
     [SerializeField] float minDistance = 0.9f;
     [SerializeField] float maxDistance = 2.2f;
+    [Tooltip("Room left between the item and a wall in its direction (metres).")]
+    [SerializeField] float wallMargin = 0.35f;
+    [Tooltip("With walls all around, the item may come this close (metres).")]
+    [SerializeField] float closestDistance = 0.6f;
     [Tooltip("Height of the item above the floor (metres).")]
     [SerializeField] float heightAboveFloor = 1f;
     [Tooltip("Floor height below the camera when no floor has been detected (metres).")]
@@ -182,8 +189,8 @@ public class ArchPieces : MonoBehaviour
         Changed?.Invoke();
 
         Vector3 cameraPosition = arCamera.transform.position;
-        Vector3 direction = Quaternion.Euler(0f, UnityEngine.Random.Range(0f, 360f), 0f) * Vector3.forward;
-        Vector3 spot = cameraPosition + direction * UnityEngine.Random.Range(minDistance, maxDistance);
+        ChooseSpot(cameraPosition, out Vector3 direction, out float distance, out string room);
+        Vector3 spot = cameraPosition + direction * distance;
         spot.y = FindFloor(spot, cameraPosition);
         var pose = new Pose(spot, Quaternion.LookRotation(-direction, Vector3.up)); // faces the user
 
@@ -228,9 +235,62 @@ public class ArchPieces : MonoBehaviour
             pieceAnchor = anchor;
             pieceRoot = root;
             piece = CreatePiece(root);
-            Debug.Log($"[ArchPieces] {kind} {index} spawned {Vector3.Distance(cameraPosition, spot):0.0} m away.");
+            Debug.Log($"[ArchPieces] {kind} {index} spawned {Vector3.Distance(cameraPosition, spot):0.0} m away " +
+                      $"({room}).");
         }
         Changed?.Invoke();
+    }
+
+    const int SpotTries = 12; // directions tried, evenly around the user from a random start
+
+    /// A direction (level) and distance for a new item with no wall before it; room says how it was found (logged).
+    void ChooseSpot(Vector3 from, out Vector3 direction, out float distance, out string room)
+    {
+        float wanted = UnityEngine.Random.Range(minDistance, maxDistance);
+        float start = UnityEngine.Random.Range(0f, 360f);
+        Vector3 roomiest = Vector3.forward;
+        float most = -1f;
+        int blocked = 0;
+        for (int i = 0; i < SpotTries; i++)
+        {
+            Vector3 candidate = Quaternion.Euler(0f, start + i * 360f / SpotTries, 0f) * Vector3.forward;
+            float free = FreeDistance(from, candidate);
+            if (free - wallMargin >= wanted)
+            {
+                direction = candidate;
+                distance = wanted;
+                room = blocked == 0 ? "no wall in the way" : $"{blocked} direction(s) blocked by a wall";
+                return;
+            }
+            blocked++;
+            if (free > most)
+            {
+                most = free;
+                roomiest = candidate;
+            }
+        }
+        direction = roomiest;
+        distance = Mathf.Clamp(most - wallMargin, closestDistance, wanted);
+        room = $"walls all around, the nearest {most:0.0} m away on its side";
+    }
+
+    /// How far a level ray from the user goes before a wall: a vertical plane or a depth point (infinity if none).
+    float FreeDistance(Vector3 from, Vector3 direction)
+    {
+        if (raycastManager == null || raycastManager.subsystem == null ||
+            !raycastManager.Raycast(new Ray(from, direction), hits,
+                TrackableType.PlaneWithinPolygon | TrackableType.Depth))
+            return float.PositiveInfinity;
+        float nearest = float.PositiveInfinity;
+        foreach (var hit in hits)
+        {
+            // A floor or a table seen edge-on is no wall.
+            if (hit.trackable is ARPlane plane && plane.alignment != PlaneAlignment.Vertical &&
+                plane.alignment != PlaneAlignment.NotAxisAligned)
+                continue;
+            nearest = Mathf.Min(nearest, hit.distance);
+        }
+        return nearest;
     }
 
     /// Floor height under a spot: the detected floor right below it, else the lowest detected

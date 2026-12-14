@@ -68,6 +68,8 @@ public class AdjustController : MonoBehaviour
     [SerializeField] float bustMaxScale = 1f;
     [Tooltip("Height of the bust on its pedestal at scale 1 (metres).")]
     [SerializeField] float bustHeight = 1.8f;
+    [Tooltip("The bust's lowest point above the pedestal's underside at scale 1 (metres): where he sits on it.")]
+    [SerializeField] float bustSeat = 1.0966f;
     [SerializeField] float bustHalfWidth = 0.3f;
     [SerializeField] float bustNudgeStep = 0.05f;
     [SerializeField] float bustHeightStep = 0.02f;
@@ -97,6 +99,47 @@ public class AdjustController : MonoBehaviour
     /// <summary>Height of the model's base above the anchor's ground, in metres.</summary>
     public float Height => model != null ? model.localPosition.y : 0f;
     public bool PlatformVisible => placement == null || placement.PlatformVisible;
+
+    /// <summary>Height of the street level above the ground, in metres (the bust has none: its base).</summary>
+    public float StreetHeight => Height + StreetLevel * Scale;
+
+    /// <summary>The street level rests on the ground (the academy; within 2 mm).</summary>
+    public bool StreetOnGround => !Bust && Mathf.Abs(StreetHeight) < 0.002f;
+
+    /// <summary>
+    /// What stands on the base (or the pedestal), in metres above its underside: the academy's street level (the
+    /// arch's and the academy's), the bust's seat on his pedestal.
+    /// </summary>
+    public float BlockHeight => (Bust ? bustSeat : streetLevel) * Scale;
+
+    /// <summary>
+    /// Height of the model's lowest visible part above the ground, in metres: the base's (or the pedestal's)
+    /// underside, or with it hidden the street level (the bust himself).
+    /// </summary>
+    public float FootHeight => Height + (PlatformVisible ? 0f : BlockHeight);
+
+    /// <summary>The model's lowest visible part rests on the ground (within 2 mm).</summary>
+    public bool FootOnGround => Mathf.Abs(FootHeight) < 0.002f;
+
+    /// <summary>
+    /// Where the model's front faces in the camera's view, seen from above: degrees clockwise from straight away
+    /// from the camera (0 = its front looks away, 180 = towards the camera).
+    /// </summary>
+    public float FrontInView
+    {
+        get
+        {
+            if (model == null || arCamera == null) return 180f;
+            Vector3 away = Flat(arCamera.transform.forward);
+            if (away == Vector3.zero) away = Flat(arCamera.transform.up);
+            Vector3 front = Flat(-model.right);
+            if (away == Vector3.zero || front == Vector3.zero) return 180f;
+            return Vector3.SignedAngle(away, front, Vector3.up);
+        }
+    }
+
+    /// <summary>The underside of the base (or the bust's pedestal) rests on the ground (within 2 mm).</summary>
+    public bool BaseOnGround => Mathf.Abs(Height) < 0.002f;
 
     Transform model;
     Transform anchor;
@@ -232,7 +275,7 @@ public class AdjustController : MonoBehaviour
     {
         if (!CanEdit()) return;
         model.localScale = Vector3.one * Mathf.Clamp(scale, MinScale, MaxScale);
-        SetHeightValue(PlatformVisible ? 0f : -StreetLevel * Scale); // base hidden: the street on the ground
+        SetHeightValue(PlatformVisible ? 0f : -BlockHeight); // base hidden: the street (the bust) on the ground
     }
 
     /// <summary>Raises (+1) or lowers (-1) the model by one step.</summary>
@@ -242,31 +285,28 @@ public class AdjustController : MonoBehaviour
         SetHeightValue(Height + Mathf.Sign(direction) * HeightStep * Scale);
     }
 
-    /// <summary>Lowers the model so its street level is on the ground.</summary>
-    public void PutStreetLevelOnGround()
+    /// <summary>
+    /// "On the ground": puts the model's lowest visible part on the ground: the base's (or the pedestal's) underside
+    /// while it shows, else the street level (the arch and the academy) or the bust himself, so nothing floats
+    /// (user, 13 Dec 2026).
+    /// </summary>
+    public void PutOnGround()
     {
         if (!CanEdit()) return;
-        SetHeightValue(-StreetLevel * Scale);
-    }
-
-    /// <summary>Puts the underside of the base on the ground.</summary>
-    public void PutBaseOnGround()
-    {
-        if (!CanEdit()) return;
-        SetHeightValue(0f);
+        SetHeightValue(PlatformVisible ? 0f : -BlockHeight);
     }
 
     /// <summary>
-    /// Shows or hides the base slab. Hiding it lowers the model by the street level, so the street stays on the
-    /// ground instead of floating a slab's height above it; showing it raises the model back (user, 22 Nov 2026).
-    /// A height set by hand is kept on top of that. The Street / Base height buttons still work as before.
+    /// Shows or hides the base slab (the bust's pedestal). Hiding it lowers the model by the street level (the bust
+    /// by his seat), so what stood on it takes its place instead of floating; showing it raises the model back
+    /// (user, 22 Nov 2026; the bust too, 13 Dec 2026). A height set by hand is kept on top of that.
     /// </summary>
     public void SetPlatformVisible(bool visible)
     {
         if (!CanEdit()) return;
         bool was = PlatformVisible;
         placement.SetPlatformVisible(visible);
-        if (was != visible) SetHeightValue(Height + (visible ? 1f : -1f) * StreetLevel * Scale);
+        if (was != visible) SetHeightValue(Height + (visible ? 1f : -1f) * BlockHeight);
         else NotifyChanged();
     }
 

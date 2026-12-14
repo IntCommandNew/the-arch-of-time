@@ -4,7 +4,7 @@ using UnityEngine;
 
 /// <summary>
 /// Editor tool: bakes the contact shadow's shapes (ContactShadowShape assets, used by ContactShadow):
-/// - academy_contact_slab: the base slab's rectangle (academy_base.asset's bounds), for when the base shows;
+/// - academy_contact_slab: the base slab's rectangle (the Platform mesh's bounds), for when the base shows;
 /// - academy_contact_footprint: the building's outside wall slice (as FootprintBaker), for when it is hidden;
 /// - arch_contact_left / _right: each pier's plinth slice (as FootprintBaker.BakeArch), in the arch's space;
 /// - sturdza_contact: the pedestal's plinth slice, in the bust's space (metres), for Ask Sturdza;
@@ -35,8 +35,10 @@ public static class ContactShadowBaker
     {
         var log = new System.Text.StringBuilder();
 
-        var baseMesh = AssetDatabase.LoadAssetAtPath<Mesh>(BaseBaker.OutputPath);
-        if (baseMesh == null) return "no " + BaseBaker.OutputPath + " (Bake academy base first)";
+        // The longer base is in academy.fbx itself since 14 Dec 2026 (it was BaseBaker's mesh on the prefab).
+        var platform = AssetDatabase.LoadAssetAtPath<GameObject>(AcademyPrefab)?.transform.Find("Platform");
+        var baseMesh = platform != null ? platform.GetComponent<MeshFilter>()?.sharedMesh : null;
+        if (baseMesh == null) return "no Platform mesh in " + AcademyPrefab;
         var b = baseMesh.bounds;
         var slab = new List<Vector2>
         {

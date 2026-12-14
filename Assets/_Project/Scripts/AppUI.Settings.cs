@@ -2,9 +2,10 @@ using System;
 using UnityEngine.UIElements;
 
 /// <summary>
-/// The settings page (part of AppUI): a full paper page over the current screen, opened by the gear at the top of
-/// the places and modes pages. It holds the language and the usage-data answer, each with all its options and the
-/// current one inked in, and one "Back". It is not an app state: closing it shows the screen underneath again, as
+/// The settings page (part of AppUI): a full paper page over the current screen, opened by the gear at the top right
+/// of every screen but the language page (one gear for the whole app, over the screens and sheets). It holds the
+/// language list (AppUI.Language), the voice and the usage-data answer as switches, the About row, and the back
+/// arrow. It is not an app state: closing it shows the screen underneath again, as
 /// it was. A language change here redraws every screen's texts (AppUI and AppController listen to Localization).
 /// </summary>
 public partial class AppUI
@@ -15,8 +16,9 @@ public partial class AppUI
     /// <summary>The voice switch of the settings page was tapped (true: on).</summary>
     public event Action<bool> VoiceSwitchChosen;
 
-    VisualElement settingsPage, settingsHead, settingsEntries;
-    Button voiceOn, voiceOff;
+    VisualElement settingsPage, settingsHead, settingsEntries, gear;
+    Button voiceSwitch;
+    bool voiceIsOn;
 
     public bool IsSettingsOpen => IsOpen(settingsPage);
 
@@ -25,13 +27,11 @@ public partial class AppUI
         settingsPage = Find<VisualElement>("settings");
         settingsHead = settingsPage?.Q<VisualElement>(className: "titlepage__head");
         settingsEntries = settingsPage?.Q<VisualElement>(className: "titlepage__entries");
-        Wire(Find<Button>("btn-sites-settings"), OpenSettings);
-        Wire(Find<Button>("btn-mode-settings"), OpenSettings);
+        gear = Find<Button>("btn-gear");
+        Wire((Button)gear, OpenSettings);
         Wire(Find<Button>("btn-settings-back"), CloseSettings);
-        voiceOn = Find<Button>("btn-voice-on");
-        voiceOff = Find<Button>("btn-voice-off");
-        Wire(voiceOn, () => VoiceSwitchChosen?.Invoke(true));
-        Wire(voiceOff, () => VoiceSwitchChosen?.Invoke(false));
+        voiceSwitch = Find<Button>("btn-voice-switch");
+        Wire(voiceSwitch, () => VoiceSwitchChosen?.Invoke(!voiceIsOn));
         SetVisible(settingsPage, false);
     }
 
@@ -42,14 +42,35 @@ public partial class AppUI
         SettingsOpened?.Invoke();
     }
 
-    /// <summary>The voice switch of the settings page: the current answer inked in.</summary>
+    /// <summary>The voice switch of the settings page.</summary>
     public void MarkVoice(bool on)
     {
-        voiceOn?.EnableInClassList("options__option--current", on);
-        voiceOff?.EnableInClassList("options__option--current", !on);
+        voiceIsOn = on;
+        SetSwitch(voiceSwitch, on);
     }
 
-    public void CloseSettings() => SetVisible(settingsPage, false);
+    /// A switch (every on / off setting): the knob to the right and ultramarine while on. Set from code it changes
+    /// at once (a panel opening shows its state, it doesn't play it); only a tap makes it slide (AnimateSwitch).
+    static void SetSwitch(Button button, bool on) => button?.EnableInClassList("switch--on", on);
+
+    /// Every switch slides for a moment after a tap (the answer to the tap), and only then.
+    void SetUpSwitches() => root.Query<Button>(className: "switch").ForEach(button =>
+        Wire(button, () => AnimateSwitch(button)));
+
+    static void AnimateSwitch(Button button)
+    {
+        button.AddToClassList("switch--animate");
+        button.schedule.Execute(() => button.RemoveFromClassList("switch--animate")).ExecuteLater(400);
+    }
+
+    public void CloseSettings()
+    {
+        CloseAbout();
+        SetVisible(settingsPage, false);
+    }
+
+    /// The gear shows on every screen but the language page (the first launch's choice comes before settings).
+    void UpdateGear(AppScreen screen) => SetVisible(gear, screen != AppScreen.Language);
 
     /// After a language change the page's texts come in again, so the change can be seen.
     void RefreshSettingsTexts()
